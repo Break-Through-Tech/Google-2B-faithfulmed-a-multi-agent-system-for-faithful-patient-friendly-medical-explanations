@@ -7,7 +7,7 @@ The repository is structured around specialized agents in `agents/`, production 
 ## 🎯 Project Highlights
 
 - Developed a Gogogle ADK multi-agent LLM system - Extractor, Simplifier, Verifier, Refiner, and Readability agents - to turn clinical reports into patient-friendly explanations while preserving faithfulness. 
-- Achieved ≥80% of outputs at ≤8th-grade Flesch-Kincaid reading level, ≥85% factual fidelity on the human-annotated test set, and <10% of outputs contain a clinically meaningful unsupported claim.
+- Achieved 88.3% of outputs at ≤ 8th-grade Flesch-Kincaid reading level, 99.9% factual fidelity on the human-annotated test set, and <10% of outputs contain a clinically meaningful unsupported claim.
 - Following two Google-relevant themes - trustworthy generative AI and equitable access to information.
 - System is intended to improve readability without sacrificing source fidelity.
 - Designed to support comparison against a single-prompt baseline and ablation studies.
@@ -170,23 +170,21 @@ The flow is:
 1. Extractor reads the report once and returns separate `patient_facts` and `lookup_terms` lists.
 2. Python validates the selected terms and optionally retrieves provenance-labeled UMLS definitions without another model call.
 3. Simplifier turns the source, facts, and available definitions into a patient-friendly draft while treating definitions as general background only.
-4. Readability makes surface-level edits before verification and is forbidden from adding definitions or medical background.
-5. Verifier checks the exact readability-edited text: patient-specific claims against the report and general term explanations against either explicit source wording or matching UMLS definitions.
-6. Refiner makes targeted corrections when required, and every revision returns to the Verifier. An independent evaluator then applies the same report-versus-UMLS evidence boundary.
+4. Verifier checks the exact readability-edited text: patient-specific claims against the report and general term explanations against either explicit source wording or matching UMLS definitions.
+5. Refiner makes targeted corrections when required, and every revision returns to the Verifier. An independent evaluator then applies the same report-versus-UMLS evidence boundary.
+6. Readability makes surface-level edits after verification and is forbidden from adding definitions or medical background.
 
 ---
 
 ## 📈 **Results & Key Findings**
 
-**You might consider describing the following (as applicable):**
+- 83.3% of outputs at ≤ 8th-grade Flesch-Kincaid reading level.
+- 99.9% factual fidelity estimate.
+- 0% hallucination rate.
 
-* Performance metrics (e.g., Accuracy, F1 score, RMSE)
-* How your model performed
-* Insights from evaluating model fairness
+Some more evaluation metrics:
 
-**Potential visualizations to include:**
-
-* Confusion matrix, precision-recall curve, feature importance plot, prediction distribution, outputs from fairness or explainability tools
+<img width="806" alt="Screenshot 2026-12-01 185545" src="https://github.com/user-attachments/assets/03df82c0-56a3-42e6-aa68-1697fa24f431" />
 
 ---
 
