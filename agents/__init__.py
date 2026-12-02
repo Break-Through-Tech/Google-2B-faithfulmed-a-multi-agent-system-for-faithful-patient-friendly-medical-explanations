@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
-from typing import Any, Callable, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 
 DEFAULT_MODEL = "gemini-2.0-flash"
@@ -13,6 +14,40 @@ DEFAULT_MODEL = "gemini-2.0-flash"
 LITELLM_PROVIDER_PREFIXES = ("groq/",)
 
 UsageCallback = Callable[[dict[str, Any]], None]
+
+# Gemini answers short demand spikes with 503 UNAVAILABLE. Those clear within
+# seconds, so a model call is retried with these waits (seconds) before failing.
+TRANSIENT_RETRY_DELAYS = (2.0, 4.0, 8.0, 15.0, 30.0)
+_TRANSIENT_STATUS_CODES = {500, 502, 503, 504}
+_TRANSIENT_MARKERS = ("503", "unavailable", "high demand", "overloaded")
+
+
+def is_transient_model_error(exc: BaseException) -> bool:
+    """True for temporary server-side failures. Quota (429) and request errors are not retried."""
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    if isinstance(code, int):
+        return code in _TRANSIENT_STATUS_CODES
+    text = str(exc).lower()
+    return any(marker in text for marker in _TRANSIENT_MARKERS)
+
+
+async def _with_transient_retry(
+    attempt: Callable[[], Awaitable[str]],
+    can_retry: Callable[[], bool] = lambda: True,
+) -> str:
+    """Run ``attempt``, retrying temporary model outages with backoff.
+
+    ``can_retry`` lets a streaming caller refuse once text has reached the
+    listener, because replaying a half-sent answer would duplicate it.
+    """
+    for delay in TRANSIENT_RETRY_DELAYS:
+        try:
+            return await attempt()
+        except Exception as exc:
+            if not is_transient_model_error(exc) or not can_retry():
+                raise
+            await asyncio.sleep(delay)
+    return await attempt()
 
 
 def usage_from_metadata(usage: Any) -> Optional[dict[str, Any]]:
@@ -113,28 +148,32 @@ async def run_agent_once(
     _prepare_agent(agent)
     app_name = "faithfulmed_individual_agent"
     user_id = "local_user"
-    session_id = f"agent-{uuid.uuid4().hex}"
-    runner = InMemoryRunner(agent=agent, app_name=app_name)
-    await runner.session_service.create_session(
-        app_name=app_name,
-        user_id=user_id,
-        session_id=session_id,
-        state=state,
-    )
-    content = types.Content(role="user", parts=[types.Part(text=message)])
-    final_text = ""
-    async for event in runner.run_async(
-        user_id=user_id,
-        session_id=session_id,
-        new_message=content,
-    ):
-        _report_usage(event, on_usage)
-        if event.is_final_response():
-            parts = getattr(getattr(event, "content", None), "parts", None) or []
-            final_text = _answer_text(parts).strip()
-    if not final_text:
-        raise RuntimeError("The ADK agent completed without a final text response.")
-    return final_text
+
+    async def attempt() -> str:
+        session_id = f"agent-{uuid.uuid4().hex}"
+        runner = InMemoryRunner(agent=agent, app_name=app_name)
+        await runner.session_service.create_session(
+            app_name=app_name,
+            user_id=user_id,
+            session_id=session_id,
+            state=state,
+        )
+        content = types.Content(role="user", parts=[types.Part(text=message)])
+        final_text = ""
+        async for event in runner.run_async(
+            user_id=user_id,
+            session_id=session_id,
+            new_message=content,
+        ):
+            _report_usage(event, on_usage)
+            if event.is_final_response():
+                parts = getattr(getattr(event, "content", None), "parts", None) or []
+                final_text = _answer_text(parts).strip()
+        if not final_text:
+            raise RuntimeError("The ADK agent completed without a final text response.")
+        return final_text
+
+    return await _with_transient_retry(attempt)
 
 
 async def run_agent_stream(
@@ -161,39 +200,45 @@ async def run_agent_stream(
     _prepare_agent(agent)
     app_name = "faithfulmed_system_demo"
     user_id = "local_user"
-    session_id = f"demo-{uuid.uuid4().hex}"
-    runner = InMemoryRunner(agent=agent, app_name=app_name)
-    await runner.session_service.create_session(
-        app_name=app_name,
-        user_id=user_id,
-        session_id=session_id,
-        state=state,
-    )
-    content = types.Content(role="user", parts=[types.Part(text=message)])
     accumulated = ""
-    final_text = ""
-    async for event in runner.run_async(
-        user_id=user_id,
-        session_id=session_id,
-        new_message=content,
-        run_config=RunConfig(streaming_mode=StreamingMode.SSE),
-    ):
-        if event.error_code:
-            raise RuntimeError(event.error_message or event.error_code)
-        _report_usage(event, on_usage)
-        parts = getattr(getattr(event, "content", None), "parts", None) or []
-        text = _answer_text(parts)
-        if event.partial and text:
-            accumulated += text
-            if on_text:
-                on_text(text, accumulated)
-        elif event.is_final_response() and text:
-            final_text = text.strip()
-            if not accumulated:
-                accumulated = final_text
+
+    async def attempt() -> str:
+        nonlocal accumulated
+        session_id = f"demo-{uuid.uuid4().hex}"
+        runner = InMemoryRunner(agent=agent, app_name=app_name)
+        await runner.session_service.create_session(
+            app_name=app_name,
+            user_id=user_id,
+            session_id=session_id,
+            state=state,
+        )
+        content = types.Content(role="user", parts=[types.Part(text=message)])
+        final_text = ""
+        async for event in runner.run_async(
+            user_id=user_id,
+            session_id=session_id,
+            new_message=content,
+            run_config=RunConfig(streaming_mode=StreamingMode.SSE),
+        ):
+            if event.error_code:
+                raise RuntimeError(f"{event.error_code} {event.error_message or ''}".strip())
+            _report_usage(event, on_usage)
+            parts = getattr(getattr(event, "content", None), "parts", None) or []
+            text = _answer_text(parts)
+            if event.partial and text:
+                accumulated += text
                 if on_text:
-                    on_text(final_text, accumulated)
-    result = final_text or accumulated.strip()
-    if not result:
-        raise RuntimeError("The ADK agent completed without a final text response.")
-    return result
+                    on_text(text, accumulated)
+            elif event.is_final_response() and text:
+                final_text = text.strip()
+                if not accumulated:
+                    accumulated = final_text
+                    if on_text:
+                        on_text(final_text, accumulated)
+        result = final_text or accumulated.strip()
+        if not result:
+            raise RuntimeError("The ADK agent completed without a final text response.")
+        return result
+
+    # Listeners append each delta, so only retry while nothing has been streamed yet.
+    return await _with_transient_retry(attempt, can_retry=lambda: not accumulated)
