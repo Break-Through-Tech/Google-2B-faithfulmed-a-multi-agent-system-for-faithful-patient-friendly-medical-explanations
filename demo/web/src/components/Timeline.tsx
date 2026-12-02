@@ -64,7 +64,8 @@ function StageCard({
   return (
     <div
       ref={ref}
-      className={`glass animate-fade-up overflow-hidden transition-colors ${running ? "border-white/20" : ""}`}
+      data-agent={stage.iteration && stage.iteration > 1 ? undefined : stage.agent}
+      className={`glass animate-fade-up scroll-mt-4 overflow-hidden transition-colors ${running ? "border-white/20" : ""}`}
       style={running ? { boxShadow: `0 0 0 1px ${info.hex}40, 0 0 40px -12px ${info.hex}80` } : undefined}
     >
       <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-4 py-3 text-left" disabled={running}>
@@ -136,7 +137,8 @@ export function Timeline({ run, follow }: { run: RunState; follow: boolean }) {
       ))}
       {(run.evaluatorRunning || run.evaluatorText) && (
         <div
-          className="glass animate-fade-up overflow-hidden"
+          data-agent="Evaluator"
+          className="glass animate-fade-up scroll-mt-4 overflow-hidden"
           style={run.evaluatorRunning ? { boxShadow: `0 0 0 1px ${Eval.hex}40, 0 0 40px -12px ${Eval.hex}80` } : undefined}
         >
           <div className="flex items-center gap-3 px-4 py-3">

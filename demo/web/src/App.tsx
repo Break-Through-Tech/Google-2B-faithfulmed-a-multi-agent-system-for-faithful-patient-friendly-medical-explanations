@@ -64,7 +64,7 @@ export default function App() {
   const [examples, setExamples] = useState<LiveExample[]>([]);
   const [run, dispatch] = useReducer(runReducer, initialRunState);
   const [selection, setSelection] = useState<Selection>(null);
-  const [follow, setFollow] = useState(true);
+  const [follow, setFollow] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const abort = useRef<AbortController | null>(null);
   const evidenceRef = useRef<HTMLDivElement>(null);

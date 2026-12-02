@@ -11,15 +11,27 @@ function statusOf(stages: Stage[]): NodeStatus {
   return last.status as NodeStatus;
 }
 
+/** Scrolls to the first trace card for an agent (cards carry data-agent). */
+function jumpTo(agent: string) {
+  document.querySelector(`[data-agent="${agent}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function Node({ agent, status, count, compact }: { agent: string; status: NodeStatus; count?: number; compact?: boolean }) {
   const info = agentInfo(agent);
   const Icon = info.icon;
   const running = status === "running";
   const done = status === "completed";
+  const canJump = status !== "waiting" && status !== "skipped";
   return (
-    <div className={`flex flex-col items-center gap-2 text-center ${compact ? "w-24" : "w-24 sm:w-28"}`}>
+    <button
+      type="button"
+      onClick={() => jumpTo(agent)}
+      disabled={!canJump}
+      title={canJump ? `Jump to ${info.label}` : undefined}
+      className={`group flex flex-col items-center gap-2 text-center disabled:cursor-default ${compact ? "w-24" : "w-24 sm:w-28"}`}
+    >
       <div
-        className={`relative grid h-14 w-14 place-items-center rounded-2xl border transition-all duration-500 ${
+        className={`relative grid h-14 w-14 place-items-center rounded-2xl border transition-all duration-500 group-enabled:group-hover:-translate-y-0.5 group-enabled:group-hover:border-white/40 ${
           running
             ? "animate-pulse-ring border-white/30 bg-ink-800"
             : done
@@ -50,7 +62,7 @@ function Node({ agent, status, count, compact }: { agent: string; status: NodeSt
         <div className={`text-xs font-semibold ${status === "waiting" ? "text-slate-500" : "text-slate-100"}`}>{info.label}</div>
         <div className="text-[10px] uppercase tracking-wider text-slate-500">{status === "waiting" ? "queued" : status}</div>
       </div>
-    </div>
+    </button>
   );
 }
 
