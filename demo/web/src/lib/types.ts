@@ -70,6 +70,23 @@ export interface ResultEvent {
   reference_definitions: ReferenceDefinition[];
   explanation_spans: Span[];
   claims: Claim[];
+  /** The single-prompt baseline for the same report, when one was recorded. */
+  baseline?: Baseline | null;
+}
+
+export interface BaselineFlag {
+  claim_text: string;
+  classification: Classification;
+  clinically_meaningful: boolean | null;
+  reason: string | null;
+}
+
+export interface Baseline {
+  model: string | null;
+  explanation: string;
+  readability: ResultEvent["readability"];
+  factual: ResultEvent["factual"];
+  flagged_claims: BaselineFlag[];
 }
 
 export interface RunMeta {

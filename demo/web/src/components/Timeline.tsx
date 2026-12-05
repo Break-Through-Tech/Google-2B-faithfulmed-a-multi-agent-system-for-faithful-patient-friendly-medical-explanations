@@ -54,17 +54,27 @@ function StageCard({
   const [open, setOpen] = useState(true);
   const [raw, setRaw] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const activatedAt = useRef(0);
   const expanded = running || open;
   const duration = seconds(stage.started_at_utc, stage.completed_at_utc);
 
+  // Following: bring the card in when its agent starts, then keep its newest text on screen.
   useEffect(() => {
-    if (active && follow) ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (!(active && follow)) return;
+    activatedAt.current = Date.now();
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [active, follow]);
+  useEffect(() => {
+    if (!(active && follow && running)) return;
+    if (Date.now() - activatedAt.current < 700) return; // let the move to this card finish
+    keepBottomInView(ref.current);
+  }, [active, follow, running, stage.output.length]);
 
   return (
     <div
       ref={ref}
-      className={`glass animate-fade-up overflow-hidden transition-colors ${running ? "border-white/20" : ""}`}
+      data-agent={stage.iteration && stage.iteration > 1 ? undefined : stage.agent}
+      className={`glass animate-fade-up scroll-mt-4 overflow-hidden transition-colors ${running ? "border-white/20" : ""}`}
       style={running ? { boxShadow: `0 0 0 1px ${info.hex}40, 0 0 40px -12px ${info.hex}80` } : undefined}
     >
       <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 px-4 py-3 text-left" disabled={running}>
@@ -113,7 +123,18 @@ function StageCard({
   );
 }
 
+/** Scroll just enough that the element's bottom edge (its newest text) is visible. */
+function keepBottomInView(el: HTMLElement | null) {
+  if (!el) return;
+  const overshoot = el.getBoundingClientRect().bottom - window.innerHeight + 24;
+  if (overshoot > 0) window.scrollBy({ top: overshoot, behavior: "auto" });
+}
+
 export function Timeline({ run, follow }: { run: RunState; follow: boolean }) {
+  const evaluatorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (follow && run.evaluatorRunning) keepBottomInView(evaluatorRef.current);
+  }, [follow, run.evaluatorRunning, run.evaluatorText.length]);
   // The draft each Refiner pass received, for its diff view. In v7 that is the Readability output.
   const draftBefore = (index: number): string | null => {
     for (let i = index - 1; i >= 0; i--) {
@@ -136,7 +157,9 @@ export function Timeline({ run, follow }: { run: RunState; follow: boolean }) {
       ))}
       {(run.evaluatorRunning || run.evaluatorText) && (
         <div
-          className="glass animate-fade-up overflow-hidden"
+          ref={evaluatorRef}
+          data-agent="Evaluator"
+          className="glass animate-fade-up scroll-mt-4 overflow-hidden"
           style={run.evaluatorRunning ? { boxShadow: `0 0 0 1px ${Eval.hex}40, 0 0 40px -12px ${Eval.hex}80` } : undefined}
         >
           <div className="flex items-center gap-3 px-4 py-3">

@@ -1,8 +1,13 @@
 """FastAPI server for the FaithfulMed demo.
 
 Streams the real production pipeline to the browser as Server-Sent Events, or
-replays a saved run from ``eval_results/system_demo_runs.jsonl`` with
+replays a saved run from ``eval_results/readability_order_runs.jsonl`` with
 compressed timing so the hosted demo works without spending Gemini quota.
+
+The demo shows the final pipeline order: Extractor, UMLS lookup, Simplifier,
+the Verifier/Refiner loop, then Readability. Each result also carries the
+single-prompt baseline for the same report, when one was recorded, so the
+two can be compared side by side.
 
 Run locally (from the repository root):
 
@@ -18,7 +23,7 @@ import json
 import math
 import os
 from collections.abc import AsyncIterator
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any
 
@@ -29,10 +34,10 @@ from pydantic import BaseModel, Field
 
 from agents import LITELLM_PROVIDER_PREFIXES
 from agents.medical_lookup import lookup_config_from_env
-from agents.production_pipeline import MAX_REVISION_CYCLES
+from agents.production_pipeline import MAX_REVISION_CYCLES, READABILITY_POST_VERIFIER, run_production_pipeline
 from agents.verifier import VERIFIER_DEFAULT_MODEL
 from evals.system_demo import (
-    PIPELINE_IMPLEMENTATION_VERSION,
+    POST_VERIFIER_PIPELINE_VERSION,
     AppendOnlyRunCache,
     SystemExample,
     load_system_examples,
@@ -43,6 +48,13 @@ from .events import pipeline_done_event, public_stage, result_event, sse
 ROOT = Path(__file__).resolve().parent.parent
 DIST = Path(__file__).resolve().parent / "web" / "dist"
 MODELS_PATH = ROOT / "evals" / "leaderboard_models.json"
+# Recorded runs of the final pipeline (Readability after the Verifier/Refiner loop).
+DEMO_RUNS_PATH = ROOT / "eval_results" / "readability_order_runs.jsonl"
+DEMO_PIPELINE_VERSION = POST_VERIFIER_PIPELINE_VERSION
+# Single-prompt baseline outputs with their fact-check, for the side-by-side comparison.
+BASELINE_RUNS_PATH = ROOT / "eval_results" / "baseline_demo_runs.jsonl"
+# Listed first in Recorded mode, so the presenter's example is preselected.
+FEATURED_EXAMPLES = tuple(x.strip() for x in os.getenv("DEMO_FEATURED", "MTS_TEST_02").split(",") if x.strip())
 LIVE_SPLITS = ("scratch", "dev")
 MAX_SOURCE_CHARS = 15_000
 KEEPALIVE_SECONDS = 15.0
@@ -105,10 +117,10 @@ def default_model_key() -> str:
 
 @lru_cache(maxsize=1)
 def saved_runs() -> dict[str, dict[str, Any]]:
-    """Latest completed run per example from the current pipeline version, keyed by run_id."""
+    """Latest completed run per example from the final pipeline version, keyed by run_id."""
     latest: dict[tuple[str, str], dict[str, Any]] = {}
-    for record in AppendOnlyRunCache().records():
-        if record.get("pipeline_version") != PIPELINE_IMPLEMENTATION_VERSION:
+    for record in AppendOnlyRunCache(DEMO_RUNS_PATH).records():
+        if record.get("pipeline_version") != DEMO_PIPELINE_VERSION:
             continue
         if record.get("final_explanation") and record.get("pipeline_trace", {}).get("stages"):
             latest[(record.get("dataset", ""), record.get("example_id", ""))] = record
@@ -139,6 +151,45 @@ def _run_summary(record: dict[str, Any]) -> dict[str, Any]:
         "hallucination": factual.get("clinically_meaningful_hallucination"),
         "preview": " ".join((record.get("source_text") or "").split())[:180],
     }
+
+
+@lru_cache(maxsize=1)
+def baseline_runs() -> dict[tuple[str, str], dict[str, Any]]:
+    """Latest fact-checked single-prompt baseline output per (dataset, example_id)."""
+    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    if not BASELINE_RUNS_PATH.exists():
+        return latest
+    with BASELINE_RUNS_PATH.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if record.get("final_explanation") and record.get("factual_metrics"):
+                latest[(record.get("dataset", ""), record.get("example_id", ""))] = record
+    return latest
+
+
+def baseline_for(dataset: str | None, example_id: str | None) -> dict[str, Any] | None:
+    """The single-prompt baseline's explanation and scores for one report, if recorded."""
+    record = baseline_runs().get((dataset or "", example_id or ""))
+    if record is None:
+        return None
+    claims = ((record.get("factual_evaluator") or {}).get("parsed_output") or {}).get("claims") or []
+    return {
+        "model": record.get("baseline_model") or record.get("pipeline_model"),
+        "explanation": record["final_explanation"],
+        "readability": record.get("readability_metrics"),
+        "factual": record.get("factual_metrics"),
+        "flagged_claims": [
+            {"claim_text": c.get("claim_text") or c.get("claim_quote"), "classification": c.get("classification"),
+             "clinically_meaningful": c.get("clinically_meaningful"), "reason": c.get("reason")}
+            for c in claims if c.get("classification") in {"unsupported", "contradicted"}
+        ],
+    }
+
+
+def result_with_baseline(record: dict[str, Any]) -> dict[str, Any]:
+    return {**result_event(record), "baseline": baseline_for(record.get("dataset"), record.get("example_id"))}
 
 
 @lru_cache(maxsize=1)
@@ -173,7 +224,10 @@ def config() -> dict[str, Any]:
 @app.get("/api/runs")
 def runs() -> list[dict[str, Any]]:
     summaries = [_run_summary(record) for record in saved_runs().values()]
-    return sorted(summaries, key=lambda s: (-s["revisions"], s["facts"] == 0, s["dataset"] or "", s["example_id"] or ""))
+    featured = {example_id: rank for rank, example_id in enumerate(FEATURED_EXAMPLES)}
+    return sorted(summaries, key=lambda s: (
+        featured.get(s["example_id"], len(featured)), -s["revisions"], s["facts"] == 0, s["dataset"] or "", s["example_id"] or "",
+    ))
 
 
 @app.get("/api/examples")
@@ -221,7 +275,7 @@ async def replay_events(record: dict[str, Any], speed: float) -> AsyncIterator[s
         yield sse({"type": "evaluator_started"})
         async for chunk in _stream_text({"type": "evaluator_chunk"}, raw, speed):
             yield chunk
-    yield sse(result_event(record))
+    yield sse(result_with_baseline(record))
     yield sse({"type": "done"})
 
 
@@ -264,6 +318,8 @@ async def live_events(example: SystemExample, model: dict[str, Any]) -> AsyncIte
     await _live_slots.acquire()
     task = asyncio.create_task(run_system_example(
         example, model["model_id"], MODEL, cache=None, persist=False,
+        # The final pipeline order: Readability runs after the Verifier/Refiner loop.
+        pipeline_runner=partial(run_production_pipeline, readability_position=READABILITY_POST_VERIFIER),
         on_pipeline_event=on_pipeline_event,
         on_evaluator_start=lambda: queue.put_nowait({"type": "evaluator_started"}),
         on_evaluator_text=lambda delta, _acc: queue.put_nowait({"type": "evaluator_chunk", "delta": delta}),
@@ -293,7 +349,7 @@ async def live_events(example: SystemExample, model: dict[str, Any]) -> AsyncIte
         except Exception as exc:  # noqa: BLE001 - any pipeline failure must reach the browser
             yield sse({"type": "error", "message": f"{type(exc).__name__}: {exc}"})
         else:
-            yield sse(result_event(record))
+            yield sse(result_with_baseline(record))
         yield sse({"type": "done"})
     finally:
         if not task.done():

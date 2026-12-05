@@ -6,16 +6,19 @@ A React + Tailwind frontend on a FastAPI backend that imports the real agent cod
 - **Faithfulness scores.** Fact-check fidelity, Flesch–Kincaid grade (source → final), clinically meaningful flags, and how many refinement passes ran.
 - **Evidence attribution.** Click any sentence of the final explanation to highlight the source sentences the independent fact-check linked it to, with the evaluator's reason.
 - **Flagged passages.** Every claim the fact-check did not mark as supported, in order of severity.
+- **Single agent vs. multi-agent.** The final simplified explanation next to the single-prompt baseline's explanation of the same report, each with its reading grade, fact fidelity, and unsupported claims.
+
+The flowchart shows the final pipeline: Input → Extractor → UMLS Lookup → Simplifier → Verifier ⇄ Refiner → Readability → Output. The independent fact-check is evaluation, so it scores the result but is not drawn as a pipeline step. "Follow active agent" is on by default: the page scrolls to each agent as it starts and keeps its newest output on screen. Clicking a flowchart node jumps to that agent's card.
 
 ## Modes
 
 | Mode | What runs | Needs |
 |---|---|---|
-| **Recorded** | Replays the latest saved run of each example from `eval_results/system_demo_runs.jsonl`, current pipeline version only (v7: test-split runs), with compressed timing. Real model outputs, no API calls. | nothing |
+| **Recorded** | Replays the latest saved run of each example from `eval_results/readability_order_runs.jsonl`, final pipeline version only (v8, Readability after the Verifier/Refiner loop), with compressed timing. Real model outputs, no API calls. The single-prompt baseline comes from `eval_results/baseline_demo_runs.jsonl`. | nothing |
 | **Live dataset** | Runs every agent on a de-identified scratch/dev MTSamples or PLABA example. Takes about 1–5 minutes. | `GOOGLE_API_KEY` |
 | **Live paste** | Same, on pasted text (up to 15,000 characters). Nothing is saved on the server. | `GOOGLE_API_KEY` |
 
-Recorded mode is the safe choice for presentations: it can't hit a Gemini outage or quota limit. Runs where the Refiner made fixes are listed first. Recordings from older pipeline versions are hidden, so after a version bump, record new runs before demoing.
+Recorded mode is the safe choice for presentations: it can't hit a Gemini outage or quota limit. The presentation example (`DEMO_FEATURED`, default `MTS_TEST_02`) is listed first and preselected, then runs where the Refiner made fixes. Live runs use the same final order, and temporary Gemini 503s are retried with backoff. Recordings from older pipeline versions are hidden, so after a version bump, record new runs before demoing.
 
 ## Run locally
 
@@ -38,6 +41,8 @@ cd demo/web && npm run dev                                # terminal 2, open htt
 
 Offline tests (fake Gemini, no quota): `python -m unittest discover -s tests -p "test_demo_server.py"`
 
+Before presenting: `demo/preflight.sh` checks the server, the recorded runs, a full replay and the baseline without API calls; `demo/preflight.sh --live` also runs one live pipeline.
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -47,6 +52,7 @@ Offline tests (fake Gemini, no quota): `python -m unittest discover -s tests -p 
 | `DEMO_LIVE` | `1` | Set to `0` to turn off live runs even when a key is present. |
 | `DEMO_MAX_LIVE_RUNS` | `1` | Concurrent live runs allowed. Extra requests get HTTP 429. |
 | `DEMO_MODEL` | `gemini-3.8-flash` | Fact-check model, and the picker's default when it matches a listed model. |
+| `DEMO_FEATURED` | `MTS_TEST_02` | Comma-separated example IDs listed first in Recorded mode; the first is preselected. |
 | `UMLS_API_KEY` | none | Optional: enables Python UMLS definition lookup for terms selected by the Extractor; no additional model call. |
 
 Live runs have a **model picker**. It lists the models in `evals/leaderboard_models.json` (the same list the leaderboard uses) and locks any whose API key isn't set on the server. Every agent runs on the chosen model; the fact-check stays on `DEMO_MODEL` so scores are comparable across models. Recorded runs show the model they were made with.
@@ -56,7 +62,7 @@ If the browser disconnects mid-run, the server cancels the pipeline so it stops 
 ## Deploy to Hugging Face Spaces (free)
 
 1. Create a Space with **SDK: Docker** (blank template).
-2. Push this repository to the Space, or copy in at least `Dockerfile`, `.dockerignore`, `agents/`, `evals/`, `demo/`, the scratch/dev folders of `data/MTSamples` and `data/PLABA`, and `eval_results/system_demo_runs.jsonl`.
+2. Push this repository to the Space, or copy in at least `Dockerfile`, `.dockerignore`, `agents/`, `evals/`, `demo/`, the scratch/dev folders of `data/MTSamples` and `data/PLABA`, `eval_results/readability_order_runs.jsonl`, and `eval_results/baseline_demo_runs.jsonl`.
 3. The Space's `README.md` must start with this header:
 
    ```yaml
