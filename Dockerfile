@@ -22,7 +22,7 @@ COPY data/MTSamples/scratch/ data/MTSamples/scratch/
 COPY data/MTSamples/dev/ data/MTSamples/dev/
 COPY data/PLABA/scratch/ data/PLABA/scratch/
 COPY data/PLABA/dev/ data/PLABA/dev/
-COPY eval_results/system_demo_runs.jsonl eval_results/
+COPY eval_results/readability_order_runs.jsonl eval_results/baseline_demo_runs.jsonl eval_results/
 COPY --from=web /web/dist demo/web/dist
 
 USER user

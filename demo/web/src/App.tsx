@@ -1,5 +1,6 @@
-import { AlertOctagon, Github, Moon, Radio, Stethoscope, Sun, Timer } from "lucide-react";
+import { AlertOctagon, Github, Moon, Radio, Scale, Stethoscope, Sun, Timer } from "lucide-react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { Comparison } from "./components/Comparison";
 import { EvidenceView, type Selection } from "./components/EvidenceView";
 import { FlaggedPassages } from "./components/FlaggedPassages";
 import { LaunchPanel, type LaunchRequest } from "./components/LaunchPanel";
@@ -8,7 +9,7 @@ import { PipelineGraph } from "./components/PipelineGraph";
 import { ScoreBoard } from "./components/ScoreBoard";
 import { Timeline } from "./components/Timeline";
 import { SectionTitle } from "./components/ui";
-import { AGENTS } from "./lib/agents";
+import { AGENTS, PIPELINE_ORDER } from "./lib/agents";
 import { initialRunState, runReducer } from "./lib/runState";
 import { streamEvents } from "./lib/stream";
 import { friendlyError } from "./lib/text";
@@ -29,7 +30,7 @@ function Elapsed({ start, end }: { start: number | null; end: number | null }) {
 }
 
 function Hero() {
-  const order = ["Extractor", "UMLSLookup", "Simplifier", "Readability", "Verifier", "Refiner", "Evaluator"];
+  const order = PIPELINE_ORDER;
   return (
     <div className="glass grid-bg flex h-full flex-col justify-center p-8">
       <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cyan-300/80">Google ADK · Gemini multi-agent system</div>
@@ -54,6 +55,9 @@ function Hero() {
           );
         })}
       </div>
+      <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
+        <Scale className="h-3.5 w-3.5 shrink-0" /> After the run, an independent Fact-Check scores the result. It is evaluation, not part of the pipeline.
+      </p>
     </div>
   );
 }
@@ -64,10 +68,18 @@ export default function App() {
   const [examples, setExamples] = useState<LiveExample[]>([]);
   const [run, dispatch] = useReducer(runReducer, initialRunState);
   const [selection, setSelection] = useState<Selection>(null);
-  const [follow, setFollow] = useState(false);
+  // On by default so the audience sees each agent's output as it streams in.
+  const [follow, setFollow] = useState(true);
   const [theme, toggleTheme] = useTheme();
   const abort = useRef<AbortController | null>(null);
   const evidenceRef = useRef<HTMLDivElement>(null);
+  const compareRef = useRef<HTMLElement>(null);
+
+  // When following, finish the run on the final explanation, compared with the single agent.
+  const hasResult = Boolean(run.result);
+  useEffect(() => {
+    if (hasResult && follow) compareRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hasResult]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     fetch("/api/config").then((r) => r.json()).then(setConfig).catch(() => undefined);
@@ -210,6 +222,15 @@ export default function App() {
 
       {run.result && (
         <div className="animate-fade-up mt-10 space-y-8">
+          {run.pipeline?.final && (
+            <section ref={compareRef} data-agent="Output" className="scroll-mt-4">
+              <SectionTitle
+                kicker="Final output · simplified explanation"
+                title={run.result.baseline ? "Single agent vs. multi-agent" : "The simplified explanation"}
+              />
+              <Comparison result={run.result} final={run.pipeline.final} />
+            </section>
+          )}
           <section>
             <SectionTitle kicker="Faithfulness scores" title="How the final explanation measures up" />
             {run.result.evaluator_error && (

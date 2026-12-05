@@ -36,19 +36,15 @@ runs = runs if isinstance(runs, list) else runs.get("runs", [])
 live = config.get("live_available")
 print(f"#   {'OK' if live else 'WARN'}  live mode {'available' if live else 'OFF (no GOOGLE_API_KEY?)'} on {config.get('model')}")
 print(f"#   {'OK' if runs else 'FAIL'}  {len(runs)} recorded runs listed")
-for example in ("MTS_TEST_26", "MTS_TEST_40"):
-    match = [r for r in runs if r["example_id"] == example]
-    if match:
-        position = runs.index(match[0]) + 1
-        print(f"#   OK    {example} is #{position} in the Recorded list")
-        print(f"{example} {match[0]['run_id']}")
-    else:
-        print(f"#   FAIL  {example} missing from recorded runs")
-        sys.exit(1)
+if not runs or runs[0]["example_id"] != "MTS_TEST_02":
+    print("#   FAIL  MTS_TEST_02 is not first (preselected) in the Recorded list")
+    sys.exit(1)
+print("#   OK    MTS_TEST_02 is first and preselected")
+print(f"MTS_TEST_02 {runs[0]['run_id']}")
 EOF
 grep '^#' "$TMP/ids.txt" | sed 's/^#//'
 
-run_id="$(awk '$1=="MTS_TEST_26"{print $2}' "$TMP/ids.txt")"
+run_id="$(awk '$1=="MTS_TEST_02"{print $2}' "$TMP/ids.txt")"
 if [ -n "$run_id" ]; then
   curl -s -N -m 120 "$BASE/api/replay/$run_id?speed=8" > "$TMP/replay.sse"
   "$PY" - "$TMP/replay.sse" <<'EOF' || fail=1
@@ -57,11 +53,18 @@ events = [json.loads(line[6:]) for line in open(sys.argv[1]) if line.startswith(
 stages = [(e.get("stage") or e).get("stage_id") for e in events if e["type"] == "stage_completed"]
 result = next((e for e in events if e["type"] == "result"), None)
 if not events or events[-1]["type"] != "done" or result is None:
-    print("  FAIL  MTS_TEST_26 replay did not finish"); sys.exit(1)
+    print("  FAIL  MTS_TEST_02 replay did not finish"); sys.exit(1)
+if not stages or stages[-1] != "readability":
+    print(f"  FAIL  Readability is not the last stage: {stages}"); sys.exit(1)
 grade = result["readability"]["flesch_kincaid_grade"]
 factual = result["factual"]
-print(f"  OK    MTS_TEST_26 replay: {len(stages)} stages, grade {result['source_grade']:.1f} -> {grade:.1f}, "
-      f"{factual['supported_claims']}/{factual['claims_assessed']} claims supported")
+print(f"  OK    MTS_TEST_02 replay: {' > '.join(stages)}")
+print(f"  OK    multi-agent: grade {grade:.1f}, {factual['supported_claims']}/{factual['claims_assessed']} claims supported")
+baseline = result.get("baseline")
+if not baseline:
+    print("  FAIL  no single-agent baseline for the side-by-side comparison"); sys.exit(1)
+print(f"  OK    single agent: grade {baseline['readability']['flesch_kincaid_grade']:.1f}, "
+      f"{baseline['factual']['factual_fidelity_estimate']:.0f}% fidelity, {len(baseline['flagged_claims'])} flagged")
 EOF
 fi
 

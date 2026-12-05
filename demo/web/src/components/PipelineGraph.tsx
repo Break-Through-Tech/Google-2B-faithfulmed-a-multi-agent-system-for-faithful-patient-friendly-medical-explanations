@@ -16,12 +16,20 @@ function jumpTo(agent: string) {
   document.querySelector(`[data-agent="${agent}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function Node({ agent, status, count, compact }: { agent: string; status: NodeStatus; count?: number; compact?: boolean }) {
+function Node({ agent, status, count, compact, caption, jumpable = true }: {
+  agent: string;
+  status: NodeStatus;
+  count?: number;
+  compact?: boolean;
+  /** Shown under the label instead of the status, for the Input and Output endpoints. */
+  caption?: string;
+  jumpable?: boolean;
+}) {
   const info = agentInfo(agent);
   const Icon = info.icon;
   const running = status === "running";
   const done = status === "completed";
-  const canJump = status !== "waiting" && status !== "skipped";
+  const canJump = jumpable && status !== "waiting" && status !== "skipped";
   return (
     <button
       type="button"
@@ -60,7 +68,7 @@ function Node({ agent, status, count, compact }: { agent: string; status: NodeSt
       </div>
       <div>
         <div className={`text-xs font-semibold ${status === "waiting" ? "text-slate-500" : "text-slate-100"}`}>{info.label}</div>
-        <div className="text-[10px] uppercase tracking-wider text-slate-500">{status === "waiting" ? "queued" : status}</div>
+        <div className="text-[10px] uppercase tracking-wider text-slate-500">{caption ?? (status === "waiting" ? "queued" : status)}</div>
       </div>
     </button>
   );
@@ -82,19 +90,20 @@ export function PipelineGraph({ run, maxRevisions }: { run: RunState; maxRevisio
   const by = (agent: string) => run.stages.filter((s) => s.agent === agent);
   const verifier = by("Verifier");
   const refiner = by("Refiner");
-  const evaluator: NodeStatus = run.evaluatorRunning
-    ? "running"
-    : run.result
-      ? run.result.evaluator_error ? "failed" : "completed"
-      : "waiting";
+  const readability = by("Readability");
   const loopStatus = statusOf([...verifier, ...refiner].sort((a, b) => (a.started_at_utc ?? "").localeCompare(b.started_at_utc ?? "")));
+  // The loop is finished once Readability (which follows it) has started, or the pipeline has ended.
+  const loopDone = readability.length > 0 || Boolean(run.pipeline);
+  const output: NodeStatus = run.pipeline ? (run.pipeline.accepted ? "completed" : "failed") : "waiting";
+  // Input → generation agents → Output. The Fact-Check is evaluation, so it is not drawn here.
   const nodes: { key: string; status: NodeStatus }[] = [
+    { key: "Input", status: run.meta ? "completed" : "waiting" },
     { key: "Extractor", status: statusOf(by("Extractor")) },
     { key: "UMLSLookup", status: statusOf(by("UMLSLookup")) },
     { key: "Simplifier", status: statusOf(by("Simplifier")) },
-    { key: "Readability", status: statusOf(by("Readability")) },
-    { key: "Loop", status: refiner.length || verifier.length ? (run.pipeline ? "completed" : loopStatus) : "waiting" },
-    { key: "Evaluator", status: evaluator },
+    { key: "Loop", status: refiner.length || verifier.length ? (loopDone ? "completed" : loopStatus) : "waiting" },
+    { key: "Readability", status: statusOf(readability) },
+    { key: "Output", status: output },
   ];
   // UMLS Lookup is a Python step with no model call; show it only when this run had a UMLS key.
   const visible = nodes.filter((n) => n.key !== "UMLSLookup" || run.meta?.umls_lookup);
@@ -111,7 +120,12 @@ export function PipelineGraph({ run, maxRevisions }: { run: RunState; maxRevisio
           if (node.key !== "Loop")
             return (
               <div key={node.key} className="contents">
-                <Node agent={node.key} status={node.status} />
+                <Node
+                  agent={node.key}
+                  status={node.status}
+                  caption={node.key === "Input" || node.key === "Output" ? agentInfo(node.key).role : undefined}
+                  jumpable={node.key !== "Input"}
+                />
                 {connector}
               </div>
             );

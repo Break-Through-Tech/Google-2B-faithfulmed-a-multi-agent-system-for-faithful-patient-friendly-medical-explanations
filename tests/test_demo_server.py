@@ -15,6 +15,7 @@ from demo import server
 from demo.events import result_event
 from evals.system_demo import (
     PIPELINE_IMPLEMENTATION_VERSION,
+    POST_VERIFIER_PIPELINE_VERSION,
     SystemExample,
     run_system_example,
 )
@@ -105,8 +106,9 @@ class DemoServerTests(unittest.TestCase):
         self.assertEqual(types[0], "run_started")
         self.assertEqual(types[-1], "done")
         completed = [event["stage"]["stage_id"] for event in events if event["type"] == "stage_completed"]
-        self.assertEqual(completed, ["extractor", "umls_lookup", "simplifier", "readability",
-                                     "verifier-1", "refiner-1", "verifier-2"])
+        # The final pipeline order: Readability runs after the Verifier/Refiner loop.
+        self.assertEqual(completed, ["extractor", "umls_lookup", "simplifier",
+                                     "verifier-1", "refiner-1", "verifier-2", "readability"])
         self.assertIn("stage_chunk", types)
         self.assertIn("evaluator_chunk", types)
         # Chunks carry only new text, so concatenating them rebuilds the output.
@@ -118,6 +120,7 @@ class DemoServerTests(unittest.TestCase):
         self.assertEqual(result["factual"]["factual_fidelity_estimate"], 100.0)
         self.assertEqual([c["source_span_ids"] for c in result["claims"]], [["S001"], ["S002"]])
         self.assertEqual([s["span_id"] for s in result["explanation_spans"]], ["E001", "E002"])
+        self.assertIsNone(result["baseline"])  # pasted text has no single-agent baseline
 
     def test_replay_matches_the_live_event_contract(self) -> None:
         patches = faked_model(["accept"])
@@ -191,13 +194,55 @@ class DemoServerTests(unittest.TestCase):
             with patch.object(server, "AppendOnlyRunCache") as cache:
                 # The older version is newer in the file, so it would win without the version filter.
                 cache.return_value.records.return_value = [
-                    record("current", PIPELINE_IMPLEMENTATION_VERSION), record("old", "system-pipeline-v2"),
+                    record("current", POST_VERIFIER_PIPELINE_VERSION), record("old", PIPELINE_IMPLEMENTATION_VERSION),
                 ]
                 runs = server.runs()
         finally:
             server.saved_runs.cache_clear()
         self.assertEqual([run["run_id"] for run in runs], ["current"])
         self.assertEqual(runs[0]["facts"], 2)
+        self.assertEqual(cache.call_args.args, (server.DEMO_RUNS_PATH,))
+
+    def test_featured_example_is_listed_first(self) -> None:
+        def record(run_id: str, example_id: str, refiners: int) -> dict:
+            return {"run_id": run_id, "pipeline_version": POST_VERIFIER_PIPELINE_VERSION, "dataset": "MTSamples",
+                    "example_id": example_id, "final_explanation": "Text.", "source_text": SOURCE,
+                    "pipeline_trace": {"stages": [{"agent": "Extractor"}] + [{"agent": "Refiner"}] * refiners, "results": {}}}
+
+        server.saved_runs.cache_clear()
+        try:
+            with patch.object(server, "AppendOnlyRunCache") as cache, \
+                    patch.object(server, "FEATURED_EXAMPLES", ("MTS_TEST_02",)):
+                cache.return_value.records.return_value = [
+                    record("busy", "MTS_TEST_05", 2), record("featured", "MTS_TEST_02", 1), record("plain", "MTS_TEST_01", 0),
+                ]
+                runs = server.runs()
+        finally:
+            server.saved_runs.cache_clear()
+        self.assertEqual([run["run_id"] for run in runs], ["featured", "busy", "plain"])
+
+    def test_result_carries_the_matching_single_agent_baseline(self) -> None:
+        baseline = {
+            "dataset": "MTSamples", "example_id": "MTS_TEST_02", "baseline_model": "gemini",
+            "final_explanation": "Baseline text.",
+            "readability_metrics": {"flesch_kincaid_grade": 10.0},
+            "factual_metrics": {"factual_fidelity_estimate": 95.0},
+            "factual_evaluator": {"parsed_output": {"claims": [
+                {"claim_text": "Added.", "classification": "unsupported", "clinically_meaningful": True, "reason": "Not in report."},
+                {"claim_text": "Fine.", "classification": "supported", "clinically_meaningful": True, "reason": "Matches."},
+            ]}},
+        }
+        server.baseline_runs.cache_clear()
+        try:
+            with patch.object(server, "baseline_runs", return_value={("MTSamples", "MTS_TEST_02"): baseline}):
+                found = server.baseline_for("MTSamples", "MTS_TEST_02")
+                missing = server.baseline_for("PLABA", "MTS_TEST_02")
+        finally:
+            server.baseline_runs.cache_clear()
+        self.assertIsNone(missing)
+        self.assertEqual(found["explanation"], "Baseline text.")
+        self.assertEqual(found["factual"]["factual_fidelity_estimate"], 95.0)
+        self.assertEqual([c["claim_text"] for c in found["flagged_claims"]], ["Added."])
 
     def test_source_spans_keep_the_report_layout(self) -> None:
         def layout(source: str) -> list[tuple[str | None, str | None]]:
