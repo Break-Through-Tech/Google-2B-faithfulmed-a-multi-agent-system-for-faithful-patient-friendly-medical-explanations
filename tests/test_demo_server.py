@@ -110,7 +110,8 @@ class DemoServerTests(unittest.TestCase):
         self.assertEqual(completed, ["extractor", "umls_lookup", "simplifier",
                                      "verifier-1", "refiner-1", "verifier-2", "readability"])
         self.assertIn("stage_chunk", types)
-        self.assertIn("evaluator_chunk", types)
+        self.assertIn("evaluator_started", types)
+        self.assertNotIn("evaluator_chunk", types)  # scoring is not shown as a step
         # Chunks carry only new text, so concatenating them rebuilds the output.
         simplifier = "".join(e["delta"] for e in events if e["type"] == "stage_chunk" and e["stage_id"] == "simplifier")
         self.assertEqual(simplifier, OUTPUTS["Simplifier"])
@@ -145,10 +146,11 @@ class DemoServerTests(unittest.TestCase):
         started = [e["stage"] for e in events if e["type"] == "stage_started"]
         self.assertTrue(started)
         self.assertTrue(all(s["status"] == "running" and s["completed_at_utc"] is None for s in started))
-        self.assertEqual(events[-2]["type"], "result")
+        # The recorded scores follow the pipeline directly, with no scoring step in between.
+        self.assertEqual([e["type"] for e in events[-3:-1]], ["pipeline_done", "result"])
         self.assertEqual(events[-1]["type"], "done")
 
-    def test_live_run_uses_the_chosen_model_and_keeps_the_gemini_fact_check(self) -> None:
+    def test_live_run_uses_the_chosen_model_and_keeps_gemini_scoring(self) -> None:
         seen: list[str] = []
 
         async def verifier(source_text, facts, draft, model, *, on_text=None, reference_definitions=None) -> str:

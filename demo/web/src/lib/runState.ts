@@ -8,8 +8,6 @@ export interface RunState {
   stages: Stage[];
   activeStageId: string | null;
   pipeline: { status: string; accepted: boolean; final: string | null; latestDraft: string | null; error: string | null } | null;
-  evaluatorText: string;
-  evaluatorRunning: boolean;
   result: ResultEvent | null;
   error: string | null;
   startedAt: number | null;
@@ -22,8 +20,6 @@ export const initialRunState: RunState = {
   stages: [],
   activeStageId: null,
   pipeline: null,
-  evaluatorText: "",
-  evaluatorRunning: false,
   result: null,
   error: null,
   startedAt: null,
@@ -72,16 +68,14 @@ export function runReducer(state: RunState, action: Action): RunState {
         },
       };
     case "evaluator_started":
-      return { ...state, phase: "evaluating", evaluatorRunning: true, evaluatorText: "" };
-    case "evaluator_chunk":
-      return { ...state, evaluatorText: state.evaluatorText + action.delta };
+      return { ...state, phase: "evaluating" };
     case "result": {
       const { type: _type, ...result } = action;
-      return { ...state, evaluatorRunning: false, result };
+      return { ...state, result };
     }
     case "error":
     case "client_error":
-      return { ...state, phase: "error", error: action.message, evaluatorRunning: false, finishedAt: Date.now() };
+      return { ...state, phase: "error", error: action.message, finishedAt: Date.now() };
     case "done":
       return state.phase === "error" ? state : { ...state, phase: "done", finishedAt: Date.now() };
     default:

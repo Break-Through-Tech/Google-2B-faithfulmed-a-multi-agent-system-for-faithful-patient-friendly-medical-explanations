@@ -3,12 +3,12 @@
 A React + Tailwind frontend on a FastAPI backend that imports the real agent code in `agents/` and streams the pipeline to the browser as it runs. It shows:
 
 - **Per-agent reasoning traces.** A live pipeline graph and a card for every agent call, with tokens streaming in as Gemini generates them. Finished cards switch to a structured view: extracted facts, the Verifier's verdict with the issues it sent to the Refiner, a word-level diff of exactly what the Refiner changed, and the final text.
-- **Faithfulness scores.** Fact-check fidelity, Flesch–Kincaid grade (source → final), clinically meaningful flags, and how many refinement passes ran.
-- **Evidence attribution.** Click any sentence of the final explanation to highlight the source sentences the independent fact-check linked it to, with the evaluator's reason.
-- **Flagged passages.** Every claim the fact-check did not mark as supported, in order of severity.
+- **Faithfulness scores.** Factual fidelity, Flesch–Kincaid grade (source → final), clinically meaningful flags, and how many refinement passes ran.
+- **Evidence attribution.** Click any sentence of the final explanation to highlight the source sentences it was linked to during automated scoring, with the evaluator's reason.
+- **Flagged passages.** Every claim automated scoring did not mark as supported, in order of severity.
 - **Single agent vs. multi-agent.** The final simplified explanation next to the single-prompt baseline's explanation of the same report, each with its reading grade, fact fidelity, and unsupported claims.
 
-The flowchart shows the final pipeline: Input → Extractor → UMLS Lookup → Simplifier → Verifier ⇄ Refiner → Readability → Output. The independent fact-check is evaluation, so it scores the result but is not drawn as a pipeline step. "Follow active agent" is on by default: the page scrolls to each agent as it starts and keeps its newest output on screen. Clicking a flowchart node jumps to that agent's card.
+The flowchart shows the final pipeline: Input → Extractor → UMLS Lookup → Simplifier → Verifier ⇄ Refiner → Readability → Output. Scores come from a separate automated evaluator, which is not shown as a step: replays use the recorded scores, and live runs score the result after Readability. "Follow active agent" is on by default: the page scrolls to each agent as it starts and keeps its newest output on screen. Clicking a flowchart node jumps to that agent's card.
 
 ## Modes
 
@@ -51,11 +51,11 @@ Before presenting: `demo/preflight.sh` checks the server, the recorded runs, a f
 | `GROQ_API_KEY` | none | Optional: enables gpt-oss-120b (via Groq) in the model picker. |
 | `DEMO_LIVE` | `1` | Set to `0` to turn off live runs even when a key is present. |
 | `DEMO_MAX_LIVE_RUNS` | `1` | Concurrent live runs allowed. Extra requests get HTTP 429. |
-| `DEMO_MODEL` | `gemini-3.8-flash` | Fact-check model, and the picker's default when it matches a listed model. |
+| `DEMO_MODEL` | `gemini-3.8-flash` | Scoring model, and the picker's default when it matches a listed model. |
 | `DEMO_FEATURED` | `MTS_TEST_02` | Comma-separated example IDs listed first in Recorded mode; the first is preselected. |
 | `UMLS_API_KEY` | none | Optional: enables Python UMLS definition lookup for terms selected by the Extractor; no additional model call. |
 
-Live runs have a **model picker**. It lists the models in `evals/leaderboard_models.json` (the same list the leaderboard uses) and locks any whose API key isn't set on the server. Every agent runs on the chosen model; the fact-check stays on `DEMO_MODEL` so scores are comparable across models. Recorded runs show the model they were made with.
+Live runs have a **model picker**. It lists the models in `evals/leaderboard_models.json` (the same list the leaderboard uses) and locks any whose API key isn't set on the server. Every agent runs on the chosen model; scoring stays on `DEMO_MODEL` so scores are comparable across models. Recorded runs show the model they were made with.
 
 If the browser disconnects mid-run, the server cancels the pipeline so it stops using quota.
 

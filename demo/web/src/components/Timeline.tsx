@@ -1,6 +1,6 @@
 import { ChevronDown, Code2, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AGENTS, agentInfo } from "../lib/agents";
+import { agentInfo } from "../lib/agents";
 import type { RunState } from "../lib/runState";
 import { seconds } from "../lib/text";
 import type { Stage } from "../lib/types";
@@ -131,10 +131,6 @@ function keepBottomInView(el: HTMLElement | null) {
 }
 
 export function Timeline({ run, follow }: { run: RunState; follow: boolean }) {
-  const evaluatorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (follow && run.evaluatorRunning) keepBottomInView(evaluatorRef.current);
-  }, [follow, run.evaluatorRunning, run.evaluatorText.length]);
   // The draft each Refiner pass received, for its diff view. In v7 that is the Readability output.
   const draftBefore = (index: number): string | null => {
     for (let i = index - 1; i >= 0; i--) {
@@ -143,7 +139,6 @@ export function Timeline({ run, follow }: { run: RunState; follow: boolean }) {
     }
     return null;
   };
-  const Eval = AGENTS.Evaluator;
   return (
     <div className="space-y-3">
       {run.stages.map((stage, index) => (stage.agent === "UMLSLookup" && stage.status === "skipped") ? null : (
@@ -155,29 +150,9 @@ export function Timeline({ run, follow }: { run: RunState; follow: boolean }) {
           follow={follow}
         />
       ))}
-      {(run.evaluatorRunning || run.evaluatorText) && (
-        <div
-          ref={evaluatorRef}
-          data-agent="Evaluator"
-          className="glass animate-fade-up scroll-mt-4 overflow-hidden"
-          style={run.evaluatorRunning ? { boxShadow: `0 0 0 1px ${Eval.hex}40, 0 0 40px -12px ${Eval.hex}80` } : undefined}
-        >
-          <div className="flex items-center gap-3 px-4 py-3">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-ink-800 ring-1 ring-white/10">
-              <Eval.icon className={`h-[18px] w-[18px] ${Eval.text}`} />
-            </div>
-            <div className="flex-1">
-              <div className="font-semibold text-slate-100">Independent Fact-Check</div>
-              <div className="text-xs text-slate-400">
-                {run.evaluatorRunning ? Eval.role : `${run.result?.claims.length ?? 0} atomic claims checked against allowed evidence`}
-              </div>
-            </div>
-          </div>
-          {run.evaluatorRunning && (
-            <div className="border-t border-white/[0.06] px-4 py-4">
-              <StreamView text={run.evaluatorText} prose={false} />
-            </div>
-          )}
+      {run.phase === "evaluating" && !run.result && (
+        <div className="flex items-center gap-2 px-4 py-2 text-sm text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin" /> Scoring the final explanation…
         </div>
       )}
     </div>

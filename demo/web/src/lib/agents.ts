@@ -1,4 +1,4 @@
-import { BookOpenText, FileText, HeartHandshake, PenLine, Scale, ScanText, ShieldCheck, Sparkles, Wand2, type LucideIcon } from "lucide-react";
+import { BookOpenText, FileText, HeartHandshake, PenLine, ScanText, ShieldCheck, Sparkles, Wand2, type LucideIcon } from "lucide-react";
 
 export interface AgentInfo {
   key: string;
@@ -17,13 +17,12 @@ export const AGENTS: Record<string, AgentInfo> = {
   Verifier: { key: "Verifier", label: "Verifier", role: "Audits each claim against its allowed evidence", icon: ShieldCheck, text: "text-amber-300", hex: "#fbbf24" },
   Refiner: { key: "Refiner", label: "Refiner", role: "Makes minimal, targeted fixes", icon: PenLine, text: "text-pink-300", hex: "#f472b6" },
   Readability: { key: "Readability", label: "Readability", role: "Polishes the verified text to an 8th-grade level", icon: Sparkles, text: "text-emerald-300", hex: "#34d399" },
-  Evaluator: { key: "Evaluator", label: "Fact-Check", role: "Independent claim-by-claim faithfulness audit", icon: Scale, text: "text-teal-200", hex: "#5eead4" },
   // Flowchart endpoints, not agents.
   Input: { key: "Input", label: "Input", role: "Clinical report", icon: FileText, text: "text-slate-300", hex: "#94a3b8" },
   Output: { key: "Output", label: "Output", role: "Simplified explanation", icon: HeartHandshake, text: "text-cyan-300", hex: "#22d3ee" },
 };
 
-/** The generation pipeline, in run order. The Fact-Check is evaluation, not part of it. */
+/** The generation pipeline, in run order. */
 export const PIPELINE_ORDER = ["Extractor", "UMLSLookup", "Simplifier", "Verifier", "Refiner", "Readability"];
 
 export function agentInfo(agent: string): AgentInfo {

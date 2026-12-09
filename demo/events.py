@@ -8,8 +8,7 @@ the same way:
     stage_chunk      {stage_id, delta}  only the new text, never the accumulation
     stage_completed  {stage}            includes output and parsed_output
     pipeline_done    {status, accepted, final_explanation, latest_draft, error}
-    evaluator_started
-    evaluator_chunk  {delta}
+    evaluator_started                   live runs only: the result is being scored
     result           {scores, spans, claims}
     error            {message}
     done

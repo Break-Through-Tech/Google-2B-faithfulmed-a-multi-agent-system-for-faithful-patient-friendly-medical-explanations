@@ -1,4 +1,4 @@
-import { AlertOctagon, Github, Moon, Radio, Scale, Stethoscope, Sun, Timer } from "lucide-react";
+import { AlertOctagon, Github, Moon, Radio, Stethoscope, Sun, Timer } from "lucide-react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Comparison } from "./components/Comparison";
 import { EvidenceView, type Selection } from "./components/EvidenceView";
@@ -55,9 +55,6 @@ function Hero() {
           );
         })}
       </div>
-      <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-        <Scale className="h-3.5 w-3.5 shrink-0" /> After the run, an independent Fact-Check scores the result. It is evaluation, not part of the pipeline.
-      </p>
     </div>
   );
 }
@@ -237,7 +234,7 @@ export default function App() {
               <div className="glass mb-4 flex items-start gap-3 border-amber-400/30 p-4 text-sm text-amber-200">
                 <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
-                  The independent fact-check couldn't run, so faithfulness scores and flagged passages are missing for this run. The explanation itself
+                  Automated scoring couldn't run, so faithfulness scores and flagged passages are missing for this run. The explanation itself
                   passed the Verifier. <span className="text-slate-400">{friendlyError(run.result.evaluator_error)}</span>
                 </div>
               </div>
@@ -251,7 +248,7 @@ export default function App() {
             </section>
           )}
           <section>
-            <SectionTitle kicker="Flagged passages" title="What the fact-check wants a human to look at" />
+            <SectionTitle kicker="Flagged passages" title="What a human should look at" />
             <FlaggedPassages result={run.result} onSelect={selectAndScroll} />
           </section>
           <p className="text-center text-xs text-slate-600">

@@ -161,7 +161,6 @@ export type ServerEvent =
       error: string | null;
     }
   | { type: "evaluator_started" }
-  | { type: "evaluator_chunk"; delta: string }
   | ({ type: "result" } & ResultEvent)
   | { type: "error"; message: string }
   | { type: "done" };

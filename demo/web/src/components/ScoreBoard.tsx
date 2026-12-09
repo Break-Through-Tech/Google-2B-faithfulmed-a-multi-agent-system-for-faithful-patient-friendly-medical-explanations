@@ -97,7 +97,7 @@ export function ScoreBoard({ result, run }: { result: ResultEvent; run: RunState
           </div>
           <div className="text-sm text-slate-400">
             {fidelity === null ? (
-              "Not scored: the independent fact-check didn't finish for this run."
+              "Not scored: automated scoring didn't finish for this run."
             ) : (
               <>
                 <div className="text-slate-200">
@@ -135,8 +135,8 @@ export function ScoreBoard({ result, run }: { result: ResultEvent; run: RunState
         </div>
         <p className="mt-3 text-sm text-slate-400">
           {flagged.length
-            ? "Flagged by the automated fact-check for human review. Not a confirmed error."
-            : "The independent fact-check found no clinically meaningful unsupported claims."}
+            ? "Flagged by automated scoring for human review. Not a confirmed error."
+            : "Automated scoring found no clinically meaningful unsupported claims."}
         </p>
       </Tile>
 
@@ -155,7 +155,7 @@ export function ScoreBoard({ result, run }: { result: ResultEvent; run: RunState
             : "The Verifier accepted the first draft, so no corrections were needed."}
         </p>
         <div className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-slate-500">
-          <BookOpen className="h-3.5 w-3.5" /> {run.stages.length + 1} agent calls in total
+          <BookOpen className="h-3.5 w-3.5" /> {run.stages.length} pipeline steps in total
         </div>
       </Tile>
     </div>

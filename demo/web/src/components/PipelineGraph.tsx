@@ -95,7 +95,7 @@ export function PipelineGraph({ run, maxRevisions }: { run: RunState; maxRevisio
   // The loop is finished once Readability (which follows it) has started, or the pipeline has ended.
   const loopDone = readability.length > 0 || Boolean(run.pipeline);
   const output: NodeStatus = run.pipeline ? (run.pipeline.accepted ? "completed" : "failed") : "waiting";
-  // Input → generation agents → Output. The Fact-Check is evaluation, so it is not drawn here.
+  // Input → generation agents → Output.
   const nodes: { key: string; status: NodeStatus }[] = [
     { key: "Input", status: run.meta ? "completed" : "waiting" },
     { key: "Extractor", status: statusOf(by("Extractor")) },

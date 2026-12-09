@@ -53,7 +53,7 @@ function ModelPicker({
           );
         })}
       </div>
-      <p className="mt-1.5 text-[11px] text-slate-500">Every agent runs on this model. The fact-check always uses {evaluator}, so scores stay comparable.</p>
+      <p className="mt-1.5 text-[11px] text-slate-500">Every agent runs on this model. Scoring always uses {evaluator}, so scores stay comparable.</p>
     </div>
   );
 }

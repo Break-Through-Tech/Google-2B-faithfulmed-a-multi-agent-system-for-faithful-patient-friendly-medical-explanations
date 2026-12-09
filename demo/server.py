@@ -51,7 +51,7 @@ MODELS_PATH = ROOT / "evals" / "leaderboard_models.json"
 # Recorded runs of the final pipeline (Readability after the Verifier/Refiner loop).
 DEMO_RUNS_PATH = ROOT / "eval_results" / "readability_order_runs.jsonl"
 DEMO_PIPELINE_VERSION = POST_VERIFIER_PIPELINE_VERSION
-# Single-prompt baseline outputs with their fact-check, for the side-by-side comparison.
+# Single-prompt baseline outputs with their scores, for the side-by-side comparison.
 BASELINE_RUNS_PATH = ROOT / "eval_results" / "baseline_demo_runs.jsonl"
 # Listed first in Recorded mode, so the presenter's example is preselected.
 FEATURED_EXAMPLES = tuple(x.strip() for x in os.getenv("DEMO_FEATURED", "MTS_TEST_02").split(",") if x.strip())
@@ -79,7 +79,7 @@ app = FastAPI(title="FaithfulMed demo")
 
 
 def live_available() -> bool:
-    """Live runs need Gemini credentials: the fact-check always runs on MODEL."""
+    """Live runs need Gemini credentials: scoring always runs on MODEL."""
     if os.getenv("DEMO_LIVE", "1") == "0":
         return False
     return bool(os.getenv("GOOGLE_API_KEY") or os.getenv("GOOGLE_GENAI_USE_VERTEXAI"))
@@ -155,7 +155,7 @@ def _run_summary(record: dict[str, Any]) -> dict[str, Any]:
 
 @lru_cache(maxsize=1)
 def baseline_runs() -> dict[tuple[str, str], dict[str, Any]]:
-    """Latest fact-checked single-prompt baseline output per (dataset, example_id)."""
+    """Latest scored single-prompt baseline output per (dataset, example_id)."""
     latest: dict[tuple[str, str], dict[str, Any]] = {}
     if not BASELINE_RUNS_PATH.exists():
         return latest
@@ -270,11 +270,6 @@ async def replay_events(record: dict[str, Any], speed: float) -> AsyncIterator[s
         yield sse({"type": "stage_completed", "stage": public_stage(stage)})
         await asyncio.sleep(0.35 / speed)
     yield sse(pipeline_done_event(trace, record.get("final_explanation"), bool(record.get("accepted"))))
-    raw = (record.get("factual_evaluator") or {}).get("raw_output")
-    if raw:
-        yield sse({"type": "evaluator_started"})
-        async for chunk in _stream_text({"type": "evaluator_chunk"}, raw, speed):
-            yield chunk
     yield sse(result_with_baseline(record))
     yield sse({"type": "done"})
 
@@ -322,7 +317,6 @@ async def live_events(example: SystemExample, model: dict[str, Any]) -> AsyncIte
         pipeline_runner=partial(run_production_pipeline, readability_position=READABILITY_POST_VERIFIER),
         on_pipeline_event=on_pipeline_event,
         on_evaluator_start=lambda: queue.put_nowait({"type": "evaluator_started"}),
-        on_evaluator_text=lambda delta, _acc: queue.put_nowait({"type": "evaluator_chunk", "delta": delta}),
     ))
     try:
         yield sse({"type": "run_started", "meta": {
