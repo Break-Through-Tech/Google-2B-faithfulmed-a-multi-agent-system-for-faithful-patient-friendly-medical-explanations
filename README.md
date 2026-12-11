@@ -4,6 +4,21 @@ FaithfulMed is a project in partnership with Google. It sits at the intersection
 
 The repository is structured around specialized agents in `agents/`, production orchestration in `agents/production_pipeline.py`, and runtime demos in `agentic_system_demo.py` and `demo/`.
 
+---
+
+### 👥 **Team Members**
+
+| Name             | GitHub Handle | Contribution                                                             |
+|------------------|---------------|--------------------------------------------------------------------------|
+| Nirmit Bhoyar   | @Nirmit651 | Data preprocessing, Verifier agent, overall project coordination |
+| Brenda Romero   | @brendaromero3 | Data preprocessing, Readability agent, Baseline agent  |
+| Supriyaa Hejib  | @supriyaahejib | Data preprocessing, Simplifier agent |
+| Tabitha Githinji | @GithinjiTabz1 | Data preprocessing, Extractor agent |
+| Riya Patel      | @riyampate     | Data preprocessing, Simplifier agent |
+| Sameen Chand    | @sameenchand   | Data preprocessing, Refiner agent, interactive demo |
+
+---
+
 ## 🎯 Project Highlights
 
 - Developed a Gogogle ADK multi-agent LLM system - Extractor, Simplifier, Verifier, Refiner, and Readability agents - to turn clinical reports into patient-friendly explanations while preserving faithfulness. 
@@ -11,6 +26,8 @@ The repository is structured around specialized agents in `agents/`, production 
 - Following two Google-relevant themes - trustworthy generative AI and equitable access to information.
 - System is intended to improve readability without sacrificing source fidelity.
 - Designed to support comparison against a single-prompt baseline and ablation studies.
+
+---
 
 ## 👩🏽‍💻 Setup and Installation
 
@@ -112,22 +129,11 @@ The collapsible **Embedding source-match summary** reports the percentage of exp
 
 ---
 
-### 👥 **Team Members**
-
-| Name             | GitHub Handle | Contribution                                                             |
-|------------------|---------------|--------------------------------------------------------------------------|
-| Nirmit Bhoyar   | @Nirmit651 | Data preprocessing, Verifier agent, overall project coordination |
-| Brenda Romero   | @brendaromero3 | Data preprocessing, Readability agent, Baseline agent  |
-| Supriyaa Hejib  | @supriyaahejib | Data preprocessing, Simplifier agent |
-| Tabitha Githinji | @GithinjiTabz1 | Data preprocessing, Extractor agent |
-| Riya Patel      | @riyampate     | Data preprocessing, Simplifier agent |
-| Sameen Chand    | @sameenchand   | Data preprocessing, Refiner agent, interactive demo |
-
----
-
 ## 🏗️ **Project Overview**
 
-FaithfulMed is a Break Through Tech AI Studio project in partnership with Google. FaithfulMed aligns with the challenge goal of building a trustworthy clinical explanation system for patient-friendly communication. The core challenge is not only readability, but source fidelity: the final explanation must remain faithful to the original clinical source rather than sounding plausible but unsupported.
+Nearly 9 in 10 adults struggle to understand and use health information when it contains unfamiliar or complex terms. This means that people may be unaware of their medical conditions or overall health due to this health literacy gap. This can make it harder for individuals to seek medical help/guidance. 
+
+Thus, FaithfulMed aligns with the goal of building a trustworthy clinical explanation system for patient-friendly communication. It sits at the intersection of two Google-relevant themes — trustworthy generative AI and equitable access to information. This means that our core challenge is not only readability, but also source fidelity: the final explanation must remain faithful to the original clinical source rather than sounding plausible but unsupported. 
 
 The project uses clinical text and a multi-agent LLM workflow to produce explanations that are both easy to read and faithful to the source. The main research question is whether specialized agents produce better explanations than a single well-prompted model, and which agents matter for each goal.
 
@@ -178,13 +184,23 @@ The flow is:
 
 ## 📈 **Results & Key Findings**
 
+### Multi-Agent System:
 - 83.3% of outputs at ≤ 8th-grade Flesch-Kincaid reading level.
 - 99.9% factual fidelity estimate.
 - 0% hallucination rate.
-
-Some more evaluation metrics:
+- 6.9 mean Flesch-Kincaid reading level.
 
 <img width="806" alt="Screenshot 2026-12-01 185545" src="https://github.com/user-attachments/assets/03df82c0-56a3-42e6-aa68-1697fa24f431" />
+
+### Baseline System:
+- 11.9% of outputs at ≤ 8th-grade Flesch-Kincaid reading level.
+- 95.6% factual fidelity estimate.
+- 24.4% hallucination rate.
+- 9.8 mean Flesch-Kincaid reading level.
+
+### Comparison:
+
+<img width="800" height="356" alt="FaithfulMed_Results" src="https://github.com/user-attachments/assets/8417dcc7-01a8-47b6-b86d-b9a1ade8daa8" />
 
 ---
 
@@ -192,6 +208,7 @@ Some more evaluation metrics:
 
 Since we were unable to implement most of the Stretch Goals, our next steps would be to implement them. Some of those Stretch Goals include:
 
+- Human Evaluation: Patients explain key findings in their own words and clinicians assess faithfulness, missing information, and safety.
 - Multilingual extension: adding Spanish generation with a parallel Verifier.
 - Personalization layer: adjustable target reading level and tone through the Readability agent.
 - Agent-debate variant: replacing the single Verifier agent with two-agent debate.
