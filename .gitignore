@@ -17,11 +17,12 @@ env/
 # caches and human-review decisions, but keep other generated artifacts local.
 eval_results/*
 !eval_results/system_demo_runs.jsonl
-!eval_results/readability_order_runs.jsonl
 !eval_results/system_claim_reviews.jsonl
 !eval_results/archive/
 eval_results/archive/*
 !eval_results/archive/system_demo_runs.v2-v5-v6.jsonl
+!eval_results/archive/early-experiments/
+!eval_results/archive/early-experiments/**
 *source_embedding_cache*.jsonl
 # Leaderboard manifests, attempts, judge results, blind review items, and reports
 # are shared. Review keys unblind the human review: keep them with the
@@ -32,7 +33,6 @@ eval_results/leaderboard/review_keys/
 # Data — download locally per data/README.md
 # (keep the folder, its docs, and the small MedAESQA methods reference)
 data/*
-!data/.gitkeep
 !data/README.md
 !data/MedAESQA/
 data/MedAESQA/*
@@ -48,7 +48,6 @@ data/MTSamples/*
 !data/MTSamples/mtsamples_split_manifest.json
 !data/MTSamples/scratch/
 data/MTSamples/scratch/*
-!data/MTSamples/scratch/.gitkeep
 !data/MTSamples/scratch/adjudicated/
 !data/MTSamples/scratch/adjudicated/**
 !data/MTSamples/scratch/independent/
@@ -57,17 +56,14 @@ data/MTSamples/scratch/*
 data/MTSamples/dev/*
 !data/MTSamples/dev/independent/
 !data/MTSamples/dev/independent/**
-!data/MTSamples/dev/independent/.gitkeep
 !data/MTSamples/dev/adjudicated/
 !data/MTSamples/dev/adjudicated/**
 !data/MTSamples/test/
 data/MTSamples/test/*
 !data/MTSamples/test/independent/
 !data/MTSamples/test/independent/**
-!data/MTSamples/test/independent/.gitkeep
 !data/MTSamples/test/adjudicated/
 !data/MTSamples/test/adjudicated/**
-!data/MTSamples/test/adjudicated/.gitkeep
 
 !data/PLABA/
 data/PLABA/*
@@ -76,7 +72,6 @@ data/PLABA/*
 !data/PLABA/test/
 !data/PLABA/unusable/
 !data/PLABA/unusable/**
-!data/PLABA/PLABA_ALL.json
 
 # Model checkpoints / vector indexes
 *.ckpt

@@ -35,6 +35,7 @@ from evals.baseline_system import (
 from evals.claim_review import ReviewDecisionStore, review_metrics, reviewable_claims
 from evals.system_demo import (
     AppendOnlyRunCache,
+    DEFAULT_CACHE_PATH,
     PIPELINE_IMPLEMENTATION_VERSION,
     SystemExample,
     aggregate_metrics,
@@ -59,7 +60,6 @@ from evals.source_matching import (
 )
 
 ROOT = Path(__file__).resolve().parent
-READABILITY_ORDER_CACHE_PATH = ROOT / "eval_results" / "readability_order_runs.jsonl"
 INLINE_MARKDOWN = MarkdownIt("commonmark", {"html": False})
 AMBIGUOUS_MATCH_MARGIN = 0.05
 
@@ -1323,7 +1323,7 @@ def render_multi_agent_baseline_workspace(
         for split in ("scratch", "dev", "test")
         for example in load_system_examples(split, ["MTSamples"])
     ]
-    cache = AppendOnlyRunCache(READABILITY_ORDER_CACHE_PATH)
+    cache = AppendOnlyRunCache(DEFAULT_CACHE_PATH)
     review_store = ReviewDecisionStore()
     latest = {}
     for record in cache.records():
@@ -1427,7 +1427,7 @@ def render_post_verifier_workspace(
         for split in ("scratch", "dev", "test")
         for example in load_system_examples(split, ["MTSamples"])
     ]
-    cache = AppendOnlyRunCache(READABILITY_ORDER_CACHE_PATH)
+    cache = AppendOnlyRunCache(DEFAULT_CACHE_PATH)
     review_store = ReviewDecisionStore()
     saved_records = cache.records(refresh_readability=False)
     examples_by_identity = {

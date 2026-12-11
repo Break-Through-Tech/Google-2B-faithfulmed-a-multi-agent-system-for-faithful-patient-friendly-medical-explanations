@@ -23,7 +23,7 @@ class AgenticSystemDemoTests(unittest.TestCase):
         self.assertEqual(metrics["MTSamples"], "42")
         self.assertEqual(metrics["Reusable prefixes"], "42")
         self.assertEqual(metrics["Missing prefixes"], "0")
-        self.assertGreaterEqual(int(metrics["Post-verifier outputs"]), 0)
+        self.assertEqual(metrics["Post-verifier outputs"], "42")
 
     def test_pre_verifier_tab_opens_all_cached_mtsamples(self) -> None:
         app = AppTest.from_file(str(ROOT / "agentic_system_demo.py"), default_timeout=30).run()

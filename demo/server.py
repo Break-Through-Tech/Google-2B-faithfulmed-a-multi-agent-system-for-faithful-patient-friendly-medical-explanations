@@ -1,7 +1,7 @@
 """FastAPI server for the FaithfulMed demo.
 
 Streams the real production pipeline to the browser as Server-Sent Events, or
-replays a saved run from ``eval_results/readability_order_runs.jsonl`` with
+replays a saved run from ``eval_results/system_demo_runs.jsonl`` with
 compressed timing so the hosted demo works without spending Gemini quota.
 
 The demo shows the final pipeline order: Extractor, UMLS lookup, Simplifier,
@@ -37,6 +37,7 @@ from agents.medical_lookup import lookup_config_from_env
 from agents.production_pipeline import MAX_REVISION_CYCLES, READABILITY_POST_VERIFIER
 from agents.verifier import VERIFIER_DEFAULT_MODEL
 from evals.system_demo import (
+    DEFAULT_CACHE_PATH,
     POST_VERIFIER_PIPELINE_VERSION,
     AppendOnlyRunCache,
     SystemExample,
@@ -51,7 +52,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = Path(__file__).resolve().parent / "web" / "dist"
 MODELS_PATH = ROOT / "evals" / "leaderboard_models.json"
 # Recorded runs of the final pipeline (Readability after the Verifier/Refiner loop).
-DEMO_RUNS_PATH = ROOT / "eval_results" / "readability_order_runs.jsonl"
+DEMO_RUNS_PATH = DEFAULT_CACHE_PATH
 DEMO_PIPELINE_VERSION = POST_VERIFIER_PIPELINE_VERSION
 # Single-prompt baseline outputs with their fact-check, for the side-by-side comparison.
 BASELINE_RUNS_PATH = ROOT / "eval_results" / "baseline_demo_runs.jsonl"

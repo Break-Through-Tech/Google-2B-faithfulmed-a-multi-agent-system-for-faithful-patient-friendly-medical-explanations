@@ -121,7 +121,7 @@ In **Human claim review**, every factual-evaluator claim labeled `unsupported` o
 
 The automatic metrics panel remains separate and reports Flesch–Kincaid grade, SMOG, word count, refusal rate, the existing Dale–Chall difficult-word proxy (clearly labeled as a jargon-density proxy), and independent automated estimates of evidence-grounded fidelity and clinically meaningful hallucination rate. Patient-specific claims require report evidence; only general term explanations may use matching UMLS definitions. Readability is computed from the exact final displayed explanation, including bullet punctuation. The refusal detector is a phrase-based heuristic. Automated factual and screening labels are not human-reviewed gold labels, so challenge factuality targets are not declared met from screening alone. MTSamples adjudicated facts and PLABA adaptations are post-generation references only; they are never supplied to the generation pipeline. PLABA screening uses exact professional-source sentence IDs rather than assuming MTSamples-style fact annotations, and the plain-language adaptation is not treated as required wording.
 
-The shared system cache retains v8 runs and the v7 runs used by Streamlit's full-system view and pre/post-verifier comparison. Retired v2/v5/v6 runs are preserved in [`eval_results/archive/system_demo_runs.v2-v5-v6.jsonl`](eval_results/archive/system_demo_runs.v2-v5-v6.jsonl). The interactive demo replays v8 records from `eval_results/readability_order_runs.jsonl` and compares them with `eval_results/baseline_demo_runs.jsonl`. The historical archive is separate from the demos' active caches; other local backups in `eval_results/archive/` remain ignored.
+Both demos share `eval_results/system_demo_runs.jsonl`, which stores each run once and retains v8 runs plus the v7 runs used for comparison. Retired v2/v5/v6 runs are preserved in [`eval_results/archive/system_demo_runs.v2-v5-v6.jsonl`](eval_results/archive/system_demo_runs.v2-v5-v6.jsonl), and older prediction, chart, and workbench outputs are preserved in the [early-experiment archive](eval_results/archive/early-experiments/README.md). The interactive demo selects v8 records from the shared cache and compares them with `eval_results/baseline_demo_runs.jsonl`. Archives are separate from the demos' active caches; other local backups in `eval_results/archive/` remain ignored.
 
 ### Post-run source similarities
 
@@ -190,17 +190,17 @@ The flow is:
 
 ## 📈 **Results & Key Findings**
 
-The comparison uses the final **v8 Readability-after-Verifier** pipeline and the single-prompt baseline on the same 42 MTSamples records: 4 scratch, 8 dev, and 30 test. It is not a test-only evaluation. Metrics were recomputed offline on December 11, 2026, from the latest completed v8 record per example in `eval_results/readability_order_runs.jsonl` and the compatible baseline records loaded by `evals/baseline_system.py`. Saved evaluator outputs were reparsed with the current validator; no new model calls were made.
+The comparison uses the final **v8 Readability-after-Verifier** pipeline and the single-prompt baseline on the same 42 MTSamples records: 4 scratch, 8 dev, and 30 test. It is not a test-only evaluation. Metrics were recomputed offline on December 11, 2026, from the latest completed v8 record per example in `eval_results/system_demo_runs.jsonl` and the compatible baseline records loaded by `evals/baseline_system.py`. Saved evaluator outputs were reparsed with the current validator; no new model calls were made.
 
 The v8 cache also contains two earlier attempts that the Verifier did not accept. Those attempts are preserved but excluded from this final-output comparison; the rates below describe the selected completed outputs, not success rates across all attempts.
 
-| Metric | Multi-agent v8 | Single-agent baseline |
-|---|---:|---:|
-| Outputs at ≤8th-grade FK level | 83.3% (35/42) | 11.9% (5/42) |
-| Mean Flesch–Kincaid grade | 6.92 | 9.84 |
-| Automated factual fidelity | 99.93% (1,511/1,512 claims) | 95.64% (724/757 claims) |
-| Outputs with a clinically meaningful hallucination | 0% (0/42) | 24.39% (10/41) |
-| Refusal rate | 0% (0/42) | 2.38% (1/42) |
+| Metric | Single-agent baseline | Multi-agent v8 |
+| --- | ---: | ---: |
+| Outputs at ≤8th-grade FK level | 11.9% (5/42) | 83.3% (35/42) |
+| Mean Flesch–Kincaid grade | 9.84 | 6.92 |
+| Automated factual fidelity | 95.64% (724/757 claims) | 99.93% (1,511/1,512 claims) |
+| Outputs with a clinically meaningful hallucination | 24.39% (10/41) | 0% (0/42) |
+| Refusal rate | 2.38% (1/42) | 0% (0/42) |
 
 Fidelity is the proportion of validated claims labeled supported by the automated evaluator. The v8 output has one unsupported claim labeled not clinically meaningful, which explains why fidelity is below 100% while the clinically meaningful hallucination rate is 0%. The baseline refusal has no factual claims and is excluded from its 41-output factuality denominator. Both sets have 100% returned-claim validation coverage with the current parser.
 

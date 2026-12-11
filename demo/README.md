@@ -14,7 +14,7 @@ The flowchart shows the final pipeline: Input → Extractor → UMLS Lookup → 
 
 | Mode | What runs | Needs |
 |---|---|---|
-| **Recorded** | Replays the latest saved run of each example from `eval_results/readability_order_runs.jsonl`, final pipeline version only (v8, Readability after the Verifier/Refiner loop), with compressed timing. Real model outputs, no API calls. The single-prompt baseline comes from `eval_results/baseline_demo_runs.jsonl`. | nothing |
+| **Recorded** | Replays the latest saved run of each example from `eval_results/system_demo_runs.jsonl`, final pipeline version only (v8, Readability after the Verifier/Refiner loop), with compressed timing. Real model outputs, no API calls. The single-prompt baseline comes from `eval_results/baseline_demo_runs.jsonl`. | nothing |
 | **Live dataset** | Runs every agent on a de-identified scratch/dev MTSamples or PLABA example. Takes about 1–5 minutes. | `GOOGLE_API_KEY` |
 | **Live paste** | Same, on pasted text (up to 15,000 characters). Nothing is saved on the server. | `GOOGLE_API_KEY` |
 
@@ -62,7 +62,7 @@ If the browser disconnects mid-run, the server cancels the pipeline so it stops 
 ## Deploy to Hugging Face Spaces (free)
 
 1. Create a Space with **SDK: Docker** (blank template).
-2. Push this repository to the Space, or copy in at least `Dockerfile`, `.dockerignore`, `agents/`, `evals/`, `demo/`, the scratch/dev folders of `data/MTSamples` and `data/PLABA`, `eval_results/readability_order_runs.jsonl`, and `eval_results/baseline_demo_runs.jsonl`.
+2. Push this repository to the Space, or copy in at least `Dockerfile`, `.dockerignore`, `agents/`, `evals/`, `demo/`, the scratch/dev folders of `data/MTSamples` and `data/PLABA`, `eval_results/system_demo_runs.jsonl`, and `eval_results/baseline_demo_runs.jsonl`.
 3. The Space's `README.md` must start with this header:
 
    ```yaml

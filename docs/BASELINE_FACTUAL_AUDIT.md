@@ -17,7 +17,7 @@ The cohort is 42 MTSamples records: 4 scratch, 8 dev, and 30 test. It is not an 
 
 The 757 validated claims comprise 724 supported and 33 unsupported claims, with no contradicted or uncertain claims. `MTS_DEV_11` is a refusal and contributes to readability/refusal reporting but has no factual claims; the factuality denominator is therefore 41 outputs. Ten outputs contain at least one clinically meaningful unsupported claim. These estimates are provisional automated assessments, not clinician-validated labels or guarantees about population performance.
 
-For comparison, the latest completed **v8 Readability-after-Verifier** recording per example in `eval_results/readability_order_runs.jsonl` yields 83.33% at grade 8 or below (35/42), mean FK grade 6.92, 99.93% automated fidelity (1,511/1,512 claims supported), and 0/42 clinically meaningful hallucinating outputs. The single unsupported v8 claim is labeled not clinically meaningful. All 42 v8 records completed without refusal.
+For comparison, the latest completed **v8 Readability-after-Verifier** recording per example in `eval_results/system_demo_runs.jsonl` yields 83.33% at grade 8 or below (35/42), mean FK grade 6.92, 99.93% automated fidelity (1,511/1,512 claims supported), and 0/42 clinically meaningful hallucinating outputs. The single unsupported v8 claim is labeled not clinically meaningful. All 42 v8 records completed without refusal.
 
 Two earlier v8 attempts were not accepted by the Verifier and are retained in the cache but excluded from this completed-output cohort. These output metrics do not measure acceptance or failure rates across all attempts.
 
@@ -35,7 +35,7 @@ from evals.system_demo import (
 )
 
 latest = {}
-for record in AppendOnlyRunCache(Path("eval_results/readability_order_runs.jsonl")).records():
+for record in AppendOnlyRunCache(Path("eval_results/system_demo_runs.jsonl")).records():
     if (record.get("pipeline_version") == POST_VERIFIER_PIPELINE_VERSION
             and record.get("run_status") == "completed"):
         latest[(record["dataset"], record["example_id"])] = record

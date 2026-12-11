@@ -19,6 +19,5 @@ To start adding project tasks aligned with your Challenge Project's monthly mile
 | [Challenge-Project-Overview.md](Challenge-Project-Overview.md) | Project details and guidance from your Challenge Advisor to help your team get started | Challenge Advisor
 | [data](data) | Where project dataset files get stored (e.g., `.csv`, `.json`, `.parquet`, `.zip`) | Challenge Advisor
 | [README.md](README.md) | Where your team will document your project work; this will become the core of your AI Studio portfolio artifact | Fellows
-| [notebooks](notebooks) | Where your team's Jupyter notebooks for exploration, analysis, and modeling get stored (e.g., `.ipynb`) | Fellows
 | [requirements.txt](requirements.txt) | A place to list Python packages your project uses (e.g., `pandas`, `scikit-learn`) | Fellows
 | [gitignore](.gitignore) | A place to list files Git should ignore (e.g., system files like .DS_Store) | Fellows

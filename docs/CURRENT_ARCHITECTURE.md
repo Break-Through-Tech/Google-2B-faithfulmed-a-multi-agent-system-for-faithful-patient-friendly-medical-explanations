@@ -10,12 +10,12 @@ The reported system is **v8, Readability after verification**:
 
 The Verifier/Refiner loop allows at most two revision cycles. Rejection after that limit returns no accepted final explanation. Once a draft is accepted, Readability edits it; the independent evaluator scores that final text. The Readability output is not sent back to the production Verifier.
 
-- The interactive demo uses v8 for fresh live runs and replays the latest completed v8 result per example from `eval_results/readability_order_runs.jsonl`.
+- The interactive demo uses v8 for fresh live runs and replays the latest completed v8 result per example from `eval_results/system_demo_runs.jsonl`.
 - Streamlit's **Readability post-verifier** workspace uses v8 and reuses saved v7 Extractor/UMLS/Simplifier prefixes. Its **Full agentic system** and **Readability pre-verifier** workspaces preserve v7, which places Readability before the Verifier/Refiner loop, for comparison.
 - `run_production_pipeline()` and `run_system_example()` retain v7 as their API default. Callers select `READABILITY_POST_VERIFIER` explicitly for v8. A fresh v8 run can execute all stages without a saved prefix.
 - The README results use 42 MTSamples records (4 scratch, 8 dev, 30 test), not a test-only cohort. They are automated estimates from saved runs, not clinical validation.
 
-The tracked caches are `system_demo_runs.jsonl`, `readability_order_runs.jsonl`, and `baseline_demo_runs.jsonl` under `eval_results/`. Retired v2/v5/v6 records are tracked separately in `eval_results/archive/system_demo_runs.v2-v5-v6.jsonl`. Other local archives and embedding caches remain ignored. Both demos refresh saved metrics with the current deterministic validators without making model calls.
+The tracked caches are `system_demo_runs.jsonl` (shared by both demos and both pipeline-order views) and `baseline_demo_runs.jsonl` under `eval_results/`. The shared system cache holds each run once; views select the relevant pipeline version. Retired v2/v5/v6 records are tracked separately in `eval_results/archive/system_demo_runs.v2-v5-v6.jsonl`. Earlier prediction, chart, and workbench outputs are tracked in `eval_results/archive/early-experiments/`. Other local archives and embedding caches remain ignored. Both demos refresh saved metrics with the current deterministic validators without making model calls.
 
 ## Current tree
 
