@@ -141,7 +141,7 @@ The project uses clinical text and a multi-agent LLM workflow to produce explana
 
 ## 📊 **Data Exploration**
 
-The datasets present in [`data/`](data/README.md) are MedAESQA, MTSamples, and PLABA. The [challenge overview](Challenge-Project-Overview.md) also proposes MedQuAD, Synthea, and MedlinePlus as supporting resources; those datasets are not included in `data/`.
+The datasets used by this project are MedAESQA, MTSamples, and PLABA. See [`data/`](data/README.md) for the local dataset layout.
 
 ### Primary evaluation data
 - [MedAESQA](https://doi.org/10.1038/s41597-025-05233-z) is the primary evaluation backbone ([dataset](https://osf.io/ydbzq/)).
@@ -225,7 +225,11 @@ This project is licensed under the Apache 2.0 License.
 
 ## 📄 **Dataset References**
 
-Cite relevant papers, articles, or resources that supported your project.
+1. Gupta, D., Bartels, D., & Demner-Fushman, D. (2025). A dataset of medical questions paired with automatically generated answers and evidence-supported references. *Scientific Data, 12*, 1035. https://doi.org/10.1038/s41597-025-05233-z
+
+2. Attal, K., Ondov, B., & Demner-Fushman, D. (2023). A dataset for plain language adaptation of biomedical abstracts. *Scientific Data, 10*, 8. https://doi.org/10.1038/s41597-022-01920-3
+
+3. MTSamples. (n.d.). *Medical transcription sample reports & examples*. https://www.mtsamples.com/
 
 ---
 
