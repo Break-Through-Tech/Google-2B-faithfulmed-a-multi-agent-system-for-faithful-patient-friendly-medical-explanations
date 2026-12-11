@@ -119,6 +119,8 @@ In **Human claim review**, every factual-evaluator claim labeled `unsupported` o
 
 The automatic metrics panel remains separate and reports Flesch–Kincaid grade, SMOG, word count, refusal rate, the existing Dale–Chall difficult-word proxy (clearly labeled as a jargon-density proxy), and independent automated estimates of evidence-grounded fidelity and clinically meaningful hallucination rate. Patient-specific claims require report evidence; only general term explanations may use matching UMLS definitions. Readability is computed from the exact final displayed explanation, including bullet punctuation. The refusal detector is a phrase-based heuristic. Automated factual and screening labels are not human-reviewed gold labels, so challenge factuality targets are not declared met from screening alone. MTSamples adjudicated facts and PLABA adaptations are post-generation references only; they are never supplied to the generation pipeline. PLABA screening uses exact professional-source sentence IDs rather than assuming MTSamples-style fact annotations, and the plain-language adaptation is not treated as required wording.
 
+The shared system cache retains v8 runs and the v7 runs used by Streamlit's full-system view and pre/post-verifier comparison. Retired v2/v5/v6 runs are excluded. The interactive demo replays v8 records from `eval_results/readability_order_runs.jsonl` and compares them with `eval_results/baseline_demo_runs.jsonl`. Local historical archives belong in the ignored `eval_results/archive/` directory.
+
 ### Post-run source similarities
 
 After the Verifier accepts the final explanation, the demo embeds each original-report sentence and each final-explanation sentence with `gemini-embedding-001`, `task_type="SEMANTIC_SIMILARITY"`, and the dimensionality in [`config/source_matching.json`](config/source_matching.json). Cosine similarity is calculated locally. Hover or focus an explanation sentence to see its closest original sentence and any additional sentences above the current **Source match threshold**. A similarity match is only a navigation aid: it is not proof of factual support, a support probability, or a faithfulness percentage. Compound explanation sentences may contain claims that the closest sentence does not support.
@@ -144,15 +146,15 @@ The project uses clinical text and a multi-agent LLM workflow to produce explana
 The datasets used by this project are MedAESQA, MTSamples, and PLABA. See [`data/`](data/README.md) for the local dataset layout.
 
 ### Primary evaluation data
-- [MedAESQA](https://doi.org/10.1038/s41597-025-05233-z) is the primary evaluation backbone ([dataset](https://osf.io/ydbzq/)).
+- MedAESQA is the primary evaluation backbone.
 - It contains 40 health questions, with human accuracy and evidence-support judgments, and 7,651 evidence excerpts.
 - It is intended for Verifier calibration and faithfulness evaluation, not for training.
 
 ### Source corpora used for simplification
-- [MTSamples](https://www.mtsamples.com/): de-identified transcribed medical reports used as source documents to simplify.
+- MTSamples: de-identified transcribed medical reports used as source documents to simplify.
     - 42 MTSamples reports split across dev, scratch, and test sets.
     - Individually annotated and adjudicated between pairs. 
-- [PLABA](https://doi.org/10.1038/s41597-022-01920-3): professional-to-plain-language pairs intended as a gold-style simplification resource ([dataset](https://osf.io/rnpmf/)).
+- PLABA: professional-to-plain-language pairs intended as a gold-style simplification resource.
     - 28 PLABA reports split across dev, scratch, and test sets.
 
 ---
@@ -225,11 +227,11 @@ This project is licensed under the Apache 2.0 License.
 
 ## 📄 **Dataset References**
 
-1. Gupta, D., Bartels, D., & Demner-Fushman, D. (2025). A dataset of medical questions paired with automatically generated answers and evidence-supported references. *Scientific Data, 12*, 1035. https://doi.org/10.1038/s41597-025-05233-z
+1. Gupta, D., Bartels, D., & Demner-Fushman, D. (2025). A dataset of medical questions paired with automatically generated answers and evidence-supported references. *Scientific Data, 12*, 1035. [Paper](https://doi.org/10.1038/s41597-025-05233-z) · [MedAESQA dataset](https://osf.io/ydbzq/) · [Code](https://github.com/deepaknlp/MedAESQA).
 
-2. Attal, K., Ondov, B., & Demner-Fushman, D. (2023). A dataset for plain language adaptation of biomedical abstracts. *Scientific Data, 10*, 8. https://doi.org/10.1038/s41597-022-01920-3
+2. Attal, K., Ondov, B., & Demner-Fushman, D. (2023). A dataset for plain language adaptation of biomedical abstracts. *Scientific Data, 10*, 8. [Paper](https://doi.org/10.1038/s41597-022-01920-3) · [PLABA dataset](https://osf.io/rnpmf/).
 
-3. MTSamples. (n.d.). *Medical transcription sample reports & examples*. https://www.mtsamples.com/
+3. MTSamples. (n.d.). [*Medical transcription sample reports & examples*](https://www.mtsamples.com/).
 
 ---
 
