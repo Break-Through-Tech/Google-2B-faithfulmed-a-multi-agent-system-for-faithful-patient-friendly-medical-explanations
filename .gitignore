@@ -19,6 +19,9 @@ eval_results/*
 !eval_results/system_demo_runs.jsonl
 !eval_results/readability_order_runs.jsonl
 !eval_results/system_claim_reviews.jsonl
+!eval_results/archive/
+eval_results/archive/*
+!eval_results/archive/system_demo_runs.v2-v5-v6.jsonl
 *source_embedding_cache*.jsonl
 # Leaderboard manifests, attempts, judge results, blind review items, and reports
 # are shared. Review keys unblind the human review: keep them with the
