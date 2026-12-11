@@ -2,6 +2,21 @@
 
 FaithfulMed has five Google ADK generation agents, a Python production orchestrator, two runtime demos, and offline evaluation tools.
 
+## Final pipeline and runtime variants
+
+The reported system is **v8, Readability after verification**:
+
+`Extractor → optional Python UMLS lookup → Simplifier → Verifier ⇄ Refiner → Readability → independent factual evaluation`
+
+The Verifier/Refiner loop allows at most two revision cycles. Rejection after that limit returns no accepted final explanation. Once a draft is accepted, Readability edits it; the independent evaluator scores that final text. The Readability output is not sent back to the production Verifier.
+
+- The interactive demo uses v8 for fresh live runs and replays the latest completed v8 result per example from `eval_results/readability_order_runs.jsonl`.
+- Streamlit's **Readability post-verifier** workspace uses v8 and reuses saved v7 Extractor/UMLS/Simplifier prefixes. Its **Full agentic system** and **Readability pre-verifier** workspaces preserve v7, which places Readability before the Verifier/Refiner loop, for comparison.
+- `run_production_pipeline()` and `run_system_example()` retain v7 as their API default. Callers select `READABILITY_POST_VERIFIER` explicitly for v8. A fresh v8 run can execute all stages without a saved prefix.
+- The README results use 42 MTSamples records (4 scratch, 8 dev, 30 test), not a test-only cohort. They are automated estimates from saved runs, not clinical validation.
+
+The tracked caches are `system_demo_runs.jsonl`, `readability_order_runs.jsonl`, and `baseline_demo_runs.jsonl` under `eval_results/`. Retired v2/v5/v6 records are tracked separately in `eval_results/archive/system_demo_runs.v2-v5-v6.jsonl`. Other local archives and embedding caches remain ignored. Both demos refresh saved metrics with the current deterministic validators without making model calls.
+
 ## Current tree
 
 ```text
@@ -81,7 +96,7 @@ the Extractor now supplies `lookup_terms` in its existing response.
 
 **2026-11-13, `gemini-3.1-flash-lite`, live UMLS** (`python3 -m evals.lookup_smoke --mode live --model gemini-3.1-flash-lite`)
 
-- Steps 1, 2, 3a, 3b: **passed**. The historical stage order was Extractor, TermLookup, Simplifier, Verifier, Readability; the current order places Readability before the final Verifier loop. UMLS returned C0020538 ("Hypertensive disease", MeSH definition, not truncated) linked to fact F-001, and both the Simplifier glossary and the Verifier's `reference_definitions` received it.
+- Steps 1, 2, 3a, 3b: **passed**. The historical stage order was Extractor, TermLookup, Simplifier, Verifier, Readability. The final v8 order is described above; v7 placed Readability before the Verifier loop. UMLS returned C0020538 ("Hypertensive disease", MeSH definition, not truncated) linked to fact F-001, and both the Simplifier glossary and the Verifier's `reference_definitions` received it.
 - Step 4: **manual faithfulness finding**. The source says "The patient has a history of hypertension." The accepted final output said "You have hypertension, which is the medical term for high blood pressure." Dropping "history of" changes the claim from a past condition to a current one, and the Verifier did not flag it. The final output also still contained the Simplifier's `PATIENT-FRIENDLY VERSION:` / `REVIEW FLAGS:` wrapper.
 - Follow-up: the Simplifier and Verifier prompts now name time and status qualifiers ("history of", "prior", "suspected", "possible", "resolved", "ruled out"), and the pipeline now strips the wrapper (see below). Expected meaning on rerun: "You have a history of high blood pressure, also called hypertension. Please continue your current treatment plan."
 
@@ -94,7 +109,7 @@ the Extractor now supplies `lookup_terms` in its existing response.
 
 ### Simplifier output boundary
 
-The Simplifier returns two sections, `PATIENT-FRIENDLY VERSION:` and `REVIEW FLAGS:`. `split_simplifier_output()` in `agents/production_pipeline.py` separates them right after the Simplifier stage. Only the patient text goes to Readability and then the Verifier/Refiner loop; the exact final text must be accepted after all readability edits. The raw output stays in `trace["results"]["simplifier"]` and the flags in `trace["results"]["simplifier_review_flags"]`. Before this, the wrapper could reach `final_explanation`, the demo display, readability metrics, and the factual evaluator's spans (10 of 32 saved runs in `eval_results/system_demo_runs.jsonl` contain it; those saved records are unchanged).
+The Simplifier returns two sections, `PATIENT-FRIENDLY VERSION:` and `REVIEW FLAGS:`. `split_simplifier_output()` in `agents/production_pipeline.py` separates them right after the Simplifier stage. Only the patient text goes through the Verifier/Refiner loop, then Readability in v8 (Readability precedes the loop in v7). The raw output stays in `trace["results"]["simplifier"]` and the flags in `trace["results"]["simplifier_review_flags"]`. Older implementations could leak the wrapper into final text and evaluation spans; historical records are preserved separately from the current results.
 
 ## Model leaderboard
 
@@ -123,7 +138,7 @@ The frozen `test_final` manifest runs only with `--final`, after the setup is fi
 - A **unit test** checks deterministic Python behavior with small synthetic inputs and no model call.
 - An **agent evaluation** compares saved model predictions with independent human labels. Verifier metrics can be recalculated without calling Gemini again.
 
-The production flow is Extractor, optional Python UMLS lookup, Simplifier, Readability, and the bounded Verifier/Refiner loop. The independent factual evaluator runs only after the production pipeline returns an accepted final explanation.
+The final v8 flow is Extractor, optional Python UMLS lookup, Simplifier, the bounded Verifier/Refiner loop, and Readability. The independent factual evaluator scores the final Readability text after generation succeeds; it does not change the production acceptance decision.
 
 ## Run one agent independently
 
@@ -166,7 +181,7 @@ These mappings follow the [MedAESQA paper](https://doi.org/10.1038/s41597-025-05
 ```python
 from evals.verifier_eval import load_medaesqa_examples, load_predictions, score_predictions
 
-gold = load_medaesqa_examples("data/medaesqa_v1.json", level="answer")
+gold = load_medaesqa_examples("data/MedAESQA/medaesqa_v1.json", level="answer")
 metrics = score_predictions(gold, load_predictions("predictions.jsonl"))
 print(metrics)
 ```
@@ -181,7 +196,7 @@ Each evaluator has one plainly named module in `evals/`. Shared readability calc
 
 Use scratch and development examples while designing prompts or choosing models. Do not use the frozen test split for iteration. Looking at test results while tuning makes the final measurement unreliable.
 
-The MedAESQA JSON is absent in this checkout, so no project metrics were generated. Once it is available locally, `load_medaesqa_examples()` supports offline scoring of saved predictions. Do not tune prompts on a frozen test set; use development or scratch examples only.
+The MedAESQA JSON is downloaded locally to `data/MedAESQA/medaesqa_v1.json` and is not tracked. `load_medaesqa_examples()` supports offline scoring of saved predictions when it is available. The MTSamples comparison in the README pools scratch, dev, and test records, so it must not be described as an unseen-test-only result.
 
 ## Commands
 
@@ -189,23 +204,21 @@ Offline and safe:
 
 ```bash
 python3 -m unittest discover -s tests -v
-python3 -m compileall -q agents evals tests notebooks
+python3 -m compileall -q agents evals tests
 python3 data/validate_annotations.py
 ```
 
-Creates ADK objects but does not itself send a model request:
+Exercise the lookup handoffs with mocked models and no API calls:
 
 ```bash
-python3 -m notebooks.adk_pipeline
+python3 -m evals.lookup_smoke --mode mock
 ```
 
-The notebook command requires ADK to be installed. Any example that calls an `agents.run_*` function calls Gemini and may use API quota. Never commit `.env` or a populated key; ADK reads credentials from environment variables.
+Any example that calls an `agents.run_*` function calls Gemini and may use API quota. Never commit `.env` or a populated key; ADK reads credentials from environment variables.
 
-## Intentionally incomplete
+## Evaluation limitations
 
-- Teammate-owned agents retain starter instructions and explicit TODOs; they are not final implementations.
-- The complete pipeline has not been run or medically validated.
-- There is no production pipeline module, deployment code, ablation system, or generalized runner.
-- There are no teammate evaluation files yet.
+- The production pipeline, both demos, deployment files, and agent evaluation helpers are implemented. Saved runs demonstrate end-to-end execution; they do not establish medical validation.
+- Automated fidelity and hallucination scores are not human agreement scores. Independent clinical review and a fully controlled held-out comparison remain necessary before making clinical-quality claims.
 - Citation scoring intentionally leaves neutral, not-relevant, missing-evidence, and invalid-citation cases unavailable because MedAESQA does not define them as supported or contradicted.
 - Answer and citation prediction generation require a model call; loading saved predictions and scoring them does not.

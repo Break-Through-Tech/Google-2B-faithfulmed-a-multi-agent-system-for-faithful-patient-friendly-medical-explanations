@@ -1,7 +1,7 @@
 # Datasets
 
 All datasets are public and either de-identified, synthetic, or expert-curated. **No PHI/PII.**
-Large corpora are git-ignored — download them locally into this folder.
+The MedAESQA JSON is downloaded locally and ignored by Git. Project MTSamples annotations, PLABA sample files, dataset documentation, and the MedAESQA methods spreadsheet are tracked; see `.gitignore` for the exact rules.
 
 Dataset citations and download sources are in the root README's
 [Dataset References](../README.md#-dataset-references) section.
@@ -13,7 +13,7 @@ Dataset citations and download sources are in the root README's
   **Evaluation only — 40 questions is too small to train on.**
 - **License:** CC BY 4.0.
 - **Local file:** `data/MedAESQA/medaesqa_v1.json`.
-- `MedAESQA_methods_M1-M30.xlsx` (in this folder) documents how each of the 30 machine answers
+- `data/MedAESQA/MedAESQA_methods_M1-M30.xlsx` documents how each of the 30 machine answers
   was generated (query, retrieval, reranking, generation, citations) — reference only.
 
 > ⚠️ The exact JSON field names (e.g. `expert_curated_nuggets`) are taken from the paper; confirm
@@ -21,7 +21,7 @@ Dataset citations and download sources are in the root README's
 
 ## Simplification corpora (the readability core)
 - **PLABA** — professional ↔ plain-language pairs. Gold pairs for the Simplifier,
-  stored under `data/PLABA/`. **Research use — do not redistribute.**
+  stored under `data/PLABA/`. Of 28 selected samples, 2 repeatedly caused model refusals (Extractor recitation failures) and are retained in `unusable/`; the usable scratch/dev/test splits contain 26 samples (3/5/18). **Research use — do not redistribute.**
 - **MTSamples** — ~5,000 de-identified transcribed reports. Source documents to
   simplify. De-identified — handle with care, don't re-post raw records.
   The project adjudicated and independent scratch/dev/test records are stored under
@@ -30,4 +30,4 @@ Dataset citations and download sources are in the root README's
 ## Rules of the road
 1. **Freeze your gold set.** Once you curate/annotate examples, version them and stop editing.
 2. **Report every headline number on the frozen set.**
-3. **Never commit raw datasets or API keys** — this folder is git-ignored by design.
+3. Keep API keys and locally downloaded corpora out of Git. Preserve the explicitly tracked project samples, annotations, and manifests; do not add new raw corpora without checking their terms.

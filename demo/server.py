@@ -23,7 +23,7 @@ import json
 import math
 import os
 from collections.abc import AsyncIterator
-from functools import lru_cache, partial
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -34,13 +34,15 @@ from pydantic import BaseModel, Field
 
 from agents import LITELLM_PROVIDER_PREFIXES
 from agents.medical_lookup import lookup_config_from_env
-from agents.production_pipeline import MAX_REVISION_CYCLES, READABILITY_POST_VERIFIER, run_production_pipeline
+from agents.production_pipeline import MAX_REVISION_CYCLES, READABILITY_POST_VERIFIER
 from agents.verifier import VERIFIER_DEFAULT_MODEL
 from evals.system_demo import (
     POST_VERIFIER_PIPELINE_VERSION,
     AppendOnlyRunCache,
     SystemExample,
     load_system_examples,
+    refresh_cached_factual_evaluation,
+    refresh_cached_readability_metrics,
 )
 
 from .events import pipeline_done_event, public_stage, result_event, sse
@@ -165,6 +167,8 @@ def baseline_runs() -> dict[tuple[str, str], dict[str, Any]]:
                 continue
             record = json.loads(line)
             if record.get("final_explanation") and record.get("factual_metrics"):
+                refresh_cached_readability_metrics(record)
+                refresh_cached_factual_evaluation(record)
                 latest[(record.get("dataset", ""), record.get("example_id", ""))] = record
     return latest
 
@@ -319,7 +323,7 @@ async def live_events(example: SystemExample, model: dict[str, Any]) -> AsyncIte
     task = asyncio.create_task(run_system_example(
         example, model["model_id"], MODEL, cache=None, persist=False,
         # The final pipeline order: Readability runs after the Verifier/Refiner loop.
-        pipeline_runner=partial(run_production_pipeline, readability_position=READABILITY_POST_VERIFIER),
+        pipeline_variant=READABILITY_POST_VERIFIER,
         on_pipeline_event=on_pipeline_event,
         on_evaluator_start=lambda: queue.put_nowait({"type": "evaluator_started"}),
         on_evaluator_text=lambda delta, _acc: queue.put_nowait({"type": "evaluator_chunk", "delta": delta}),

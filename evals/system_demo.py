@@ -806,8 +806,6 @@ async def run_system_example(
     pipeline_variant: str = READABILITY_PRE_VERIFIER,
     reused_prefix: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    if pipeline_variant == READABILITY_POST_VERIFIER and reused_prefix is None:
-        raise ValueError("The post-verifier pipeline requires a reusable v7 prefix.")
     reused_from_run_id = (
         str(reused_prefix.get("run_id")) if reused_prefix is not None else None
     )

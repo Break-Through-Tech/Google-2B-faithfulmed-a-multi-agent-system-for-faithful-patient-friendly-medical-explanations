@@ -5,12 +5,15 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from agents.medical_lookup import MedicalLookup
+from agents.production_pipeline import READABILITY_POST_VERIFIER
 from demo import server
 from demo.events import result_event
 from evals.system_demo import (
@@ -117,6 +120,8 @@ class DemoServerTests(unittest.TestCase):
         started = next(e for e in events if e["type"] == "stage_started")
         self.assertNotIn("input", started["stage"])
         result = next(e for e in events if e["type"] == "result")
+        self.assertEqual(result["pipeline_version"], POST_VERIFIER_PIPELINE_VERSION)
+        self.assertEqual(result["pipeline_variant"], READABILITY_POST_VERIFIER)
         self.assertEqual(result["factual"]["factual_fidelity_estimate"], 100.0)
         self.assertEqual([c["source_span_ids"] for c in result["claims"]], [["S001"], ["S002"]])
         self.assertEqual([s["span_id"] for s in result["explanation_spans"]], ["E001", "E002"])
@@ -243,6 +248,27 @@ class DemoServerTests(unittest.TestCase):
         self.assertEqual(found["explanation"], "Baseline text.")
         self.assertEqual(found["factual"]["factual_fidelity_estimate"], 95.0)
         self.assertEqual([c["claim_text"] for c in found["flagged_claims"]], ["Added."])
+
+    def test_baseline_reparses_old_metrics_without_changing_the_saved_record(self) -> None:
+        record = {
+            "dataset": "MTSamples", "example_id": "M1", "source_text": SOURCE,
+            "final_explanation": OUTPUTS["Readability"],
+            "factual_metrics": {"factual_fidelity_estimate": 0.0},
+            "factual_evaluator": {"raw_output": EVALUATION, "request": {}},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "baseline.jsonl"
+            original = json.dumps(record) + "\n"
+            path.write_text(original)
+            server.baseline_runs.cache_clear()
+            try:
+                with patch.object(server, "BASELINE_RUNS_PATH", path):
+                    result = server.baseline_for("MTSamples", "M1")
+                self.assertEqual(result["factual"]["factual_fidelity_estimate"], 100.0)
+                self.assertEqual(result["factual"]["claims_assessed"], 2)
+                self.assertEqual(path.read_text(), original)
+            finally:
+                server.baseline_runs.cache_clear()
 
     def test_source_spans_keep_the_report_layout(self) -> None:
         def layout(source: str) -> list[tuple[str | None, str | None]]:

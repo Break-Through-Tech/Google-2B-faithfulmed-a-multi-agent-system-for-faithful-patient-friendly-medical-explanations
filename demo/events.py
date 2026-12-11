@@ -119,6 +119,8 @@ def result_event(record: dict[str, Any]) -> dict[str, Any]:
         })
     return {
         "type": "result",
+        "pipeline_version": record.get("pipeline_version"),
+        "pipeline_variant": record.get("pipeline_variant"),
         "readability": record.get("readability_metrics"),
         "readability_error": record.get("readability_error"),
         "source_grade": _source_grade(source_text),
