@@ -141,18 +141,18 @@ The project uses clinical text and a multi-agent LLM workflow to produce explana
 
 ## 📊 **Data Exploration**
 
-The project relies on public clinical and biomedical datasets documented in `data/README.md` and `Challenge-Project-Overview.md`.
+The datasets present in [`data/`](data/README.md) are MedAESQA, MTSamples, and PLABA. The [challenge overview](Challenge-Project-Overview.md) also proposes MedQuAD, Synthea, and MedlinePlus as supporting resources; those datasets are not included in `data/`.
 
 ### Primary evaluation data
-- MedAESQA is the primary evaluation backbone.
+- [MedAESQA](https://doi.org/10.1038/s41597-025-05233-z) is the primary evaluation backbone ([dataset](https://osf.io/ydbzq/)).
 - It contains 40 health questions, with human accuracy and evidence-support judgments, and 7,651 evidence excerpts.
 - It is intended for Verifier calibration and faithfulness evaluation, not for training.
 
 ### Source corpora used for simplification
-- MTSamples: de-identified transcribed medical reports used as source documents to simplify.
+- [MTSamples](https://www.mtsamples.com/): de-identified transcribed medical reports used as source documents to simplify.
     - 42 MTSamples reports split across dev, scratch, and test sets.
     - Individually annotated and adjudicated between pairs. 
-- PLABA: professional-to-plain-language pairs intended as a gold-style simplification resource.
+- [PLABA](https://doi.org/10.1038/s41597-022-01920-3): professional-to-plain-language pairs intended as a gold-style simplification resource ([dataset](https://osf.io/rnpmf/)).
     - 28 PLABA reports split across dev, scratch, and test sets.
 
 ---
@@ -223,7 +223,7 @@ This project is licensed under the Apache 2.0 License.
 
 ---
 
-## 📄 **References** (Optional but encouraged)
+## 📄 **Dataset References**
 
 Cite relevant papers, articles, or resources that supported your project.
 
